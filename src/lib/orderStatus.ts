@@ -2,7 +2,7 @@ import type { ElementType } from 'react';
 import { PackageSearch, XCircle } from 'lucide-react';
 import { isOrderFrozen } from '@/services/orders.service';
 import type { Formatters, TranslateParams, TranslationKey } from '@/i18n';
-import type { Order, OrderStatus, PaymentMethod, PaymentStatus, VendorSettableStatus } from '@/types';
+import type { Order, OrderLocationPart, OrderStatus, PaymentMethod, PaymentStatus, VendorSettableStatus } from '@/types';
 
 type Translate = (key: TranslationKey, params?: TranslateParams) => string;
 
@@ -105,9 +105,86 @@ export function paidCancelNoticeKey(order: Order): TranslationKey | null {
  * but the vendor is being told not to prepare it. Cancelling stays available.
  */
 export function getEffectiveNextStatuses(order: Order): VendorSettableStatus[] {
+  const next = nextStatusesIgnoringLocations(order);
+  return coversEveryPart(order) ? next : next.filter((s) => !needsEveryLocation(s));
+}
+
+function nextStatusesIgnoringLocations(order: Order): VendorSettableStatus[] {
   if (isOrderFrozen(order)) return [];
   const next = getNextStatuses(order.status);
   return isOnlinePartDue(order) ? next.filter((s) => s !== 'processing') : next;
+}
+
+// ─── Location parts (team accounts, 2026-11-27) ─────────────────────────────────
+//
+// A team member can be limited to some locations. An order is never split: it is
+// made of one part per collection place, and each location confirms its own part
+// (api-doc/vendor/orders.md § order parts). For the owner every part is in scope,
+// so none of this changes anything for them.
+
+/** The longest "cannot send this part" reason the server takes. */
+export const ORDER_PART_REASON_MAX = 500;
+
+/**
+ * Whole-order moves the server refuses to a member who does not cover every part
+ * (`403 ORDER_CANCEL_NEEDS_ALL_LOCATIONS`): confirming (→ processing) and
+ * cancelling. A refund is whole-order too — OrderDetails disables it the same way.
+ */
+export function needsEveryLocation(status: VendorSettableStatus): boolean {
+  return status === 'processing' || status === 'cancelled';
+}
+
+/** Whether this session's locations cover every part. `true` when the server sent no parts. */
+export function coversEveryPart(order: Order): boolean {
+  return !(order.locationParts ?? []).some((part) => !part.inScope);
+}
+
+/**
+ * The whole-order moves on offer were it not for the locations — shown disabled
+ * with the reason, so a member sees why "Confirm" and "Cancel" are not theirs.
+ */
+export function getLocationBlockedStatuses(order: Order): VendorSettableStatus[] {
+  if (coversEveryPart(order)) return [];
+  return nextStatusesIgnoringLocations(order).filter(needsEveryLocation);
+}
+
+/** The parts worth showing: the implicit part of an older order says nothing. */
+export function explicitParts(order: Order): OrderLocationPart[] {
+  return (order.locationParts ?? []).filter((part) => !part.implicit);
+}
+
+/**
+ * Whether the order detail shows its locations at all. A one-place shop sees no
+ * change: only an order collected from two or more places, a part that cannot be
+ * sent, or a member who does not cover every part gets the section.
+ */
+export function showLocationParts(order: Order): boolean {
+  const parts = explicitParts(order);
+  return parts.length > 1 || parts.some((part) => part.status === 'cannot_fulfil') || !coversEveryPart(order);
+}
+
+/**
+ * Whether this part is one the session may answer on its own: theirs, explicit,
+ * still waiting, on an order still waiting to be confirmed.
+ */
+export function isAnswerablePart(order: Order, part: OrderLocationPart): boolean {
+  return (
+    part.inScope &&
+    !part.implicit &&
+    part.id !== null &&
+    part.status === 'pending' &&
+    order.status === 'pending' &&
+    !isOrderFrozen(order)
+  );
+}
+
+/** The short line for an order list row, or `null` when there is nothing to say. */
+export function partsRowHint(order: Order): { kind: 'blocked' } | { kind: 'progress'; done: number; total: number } | null {
+  const parts = explicitParts(order);
+  if (parts.some((part) => part.status === 'cannot_fulfil')) return { kind: 'blocked' };
+  if (order.status !== 'pending' || parts.length < 2) return null;
+  const done = parts.filter((part) => part.status === 'confirmed').length;
+  return done < parts.length ? { kind: 'progress', done, total: parts.length } : null;
 }
 
 const DISPATCH_TERMINAL_STATUSES: OrderStatus[] = ['cancelled', 'delivered', 'returned', 'fulfilled'];

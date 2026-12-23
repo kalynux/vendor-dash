@@ -589,6 +589,11 @@ export const errors = {
         ORDER_DELIVERY_AGENCY_NOT_FOUND: 'We could not find that delivery agency.',
         ORDER_ITEM_NOT_FOUND: 'We could not find that order item.',
         ORDER_ITEM_NOT_REASSIGNABLE: 'This item has moved too far along to be reassigned.',
+        // Team accounts (2026-11-27): an order collected from several places.
+        ORDER_PART_ALREADY_DECIDED: 'Someone already answered this part of the order.',
+        ORDER_PART_NOT_FOUND: 'We could not find that part of the order.',
+        ORDER_CANCEL_NEEDS_ALL_LOCATIONS:
+            'Only someone who covers every location of this order can do that. Confirm your own part instead.',
         ORDER_ALREADY_CANCELLED: 'This order is already cancelled.',
         ORDER_NOT_CANCELLABLE: 'This order can no longer be cancelled.',
         ORDER_CANCEL_REQUIRES_REFUND: 'Refund this order before cancelling it.',

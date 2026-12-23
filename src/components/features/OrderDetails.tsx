@@ -68,7 +68,18 @@ import { useProductImages } from '@/hooks/use-product-images';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { useTranslation, useFormatters, Trans } from '@/i18n';
 import type { Address, Order, Entitlement, OrderTimelineEvent, VendorSettableStatus } from '@/types';
-import { getEffectiveNextStatuses, STATUS_ACTION_KEYS, ORDER_STATUS_KEYS, canDispatchOrder, paidCancelNoticeKey } from '@/lib/orderStatus';
+import {
+  getEffectiveNextStatuses,
+  getLocationBlockedStatuses,
+  coversEveryPart,
+  showLocationParts,
+  STATUS_ACTION_KEYS,
+  ORDER_STATUS_KEYS,
+  canDispatchOrder,
+  paidCancelNoticeKey,
+} from '@/lib/orderStatus';
+import { OrderLocationParts } from '@/components/orders/OrderLocationParts';
+import { useTeamContext } from '@/team/team-context';
 
 const REASSIGNABLE_DELIVERY_STATUSES = ['pending', 'assigned', 'pending_agency_reassignment'];
 
@@ -138,6 +149,14 @@ export function OrderDetails({ order, onOrderUpdated }: OrderDetailsProps) {
   const frozen = isOrderFrozen(currentOrder);
   // A frozen (disputed) order can't be advanced — the status PATCH returns 423.
   const nextStatuses = getEffectiveNextStatuses(currentOrder);
+  // Team accounts: confirming or cancelling the whole order, and refunding it,
+  // need every location of the order. A member who covers only some parts sees
+  // those moves greyed out; the locations section says why. The owner covers
+  // everything, so nothing changes for them.
+  const locationBlocked = getLocationBlockedStatuses(currentOrder);
+  const { can } = useTeamContext();
+  const coversAllParts = coversEveryPart(currentOrder);
+  const mayRefund = can('orders.refund');
   const canDispatch = canDispatchOrder(currentOrder);
   const paidCancelKey = paidCancelNoticeKey(currentOrder);
   const cancelWord = t('orders.detail.cancelDialog.confirmWord');
@@ -160,6 +179,8 @@ export function OrderDetails({ order, onOrderUpdated }: OrderDetailsProps) {
       setCurrentOrder(next);
       onOrderUpdated?.(next);
       toast.success(t('orders.toast.markedAs', { status: t(ORDER_STATUS_KEYS[status]) }));
+      // A whole-order confirm marks every waiting part confirmed on the server.
+      if (currentOrder.locationParts?.length) void reloadParts();
     } catch (err) {
       // 423 → the order was frozen by a dispute since this view loaded. Reflect it
       // locally so the controls disable and the banner shows, instead of a bare toast.
@@ -173,6 +194,8 @@ export function OrderDetails({ order, onOrderUpdated }: OrderDetailsProps) {
         onOrderUpdated?.(frozenOrder);
       }
       toast.error(getOrderErrorMessage(err));
+      // The order's parts changed under us (someone else's scope, a new part).
+      if (err instanceof ApiError && err.code === 'ORDER_CANCEL_NEEDS_ALL_LOCATIONS') void reloadParts();
     } finally {
       setStatusLoading(false);
     }
@@ -190,6 +213,7 @@ export function OrderDetails({ order, onOrderUpdated }: OrderDetailsProps) {
       toast.success(t('orders.toast.cancelled'));
     } catch (err) {
       toast.error(getOrderErrorMessage(err));
+      if (err instanceof ApiError && err.code === 'ORDER_CANCEL_NEEDS_ALL_LOCATIONS') void reloadParts();
     } finally {
       setStatusLoading(false);
     }
@@ -225,6 +249,15 @@ export function OrderDetails({ order, onOrderUpdated }: OrderDetailsProps) {
     setCurrentOrder(updated);
     onOrderUpdated?.(updated);
   };
+
+  /** Re-read after a location answered its part (or a whole-order move touched the parts). */
+  async function reloadParts() {
+    try {
+      await reloadOrder();
+    } catch (err) {
+      toast.error(getOrderErrorMessage(err));
+    }
+  }
 
   const handleItemReassigned = (updated: Order) => {
     setCurrentOrder(updated);
@@ -389,14 +422,21 @@ export function OrderDetails({ order, onOrderUpdated }: OrderDetailsProps) {
                 {t('orders.actions.dispatchToAgency')}
               </Button>
             )}
-            {refund.canRefund && (
-              <Button variant="outline" size="sm" className="gap-2" onClick={() => setRefundOpen(true)}>
+            {refund.canRefund && mayRefund && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2"
+                disabled={!coversAllParts}
+                title={coversAllParts ? undefined : t('orders.parts.wholeOrderOnly')}
+                onClick={() => setRefundOpen(true)}
+              >
                 <RotateCcw className="w-4 h-4" />
                 {t('orders.actions.refund')}
               </Button>
             )}
             {refund.openRefundRequest && <RefundRequestChip status={refund.openRefundRequest.status} />}
-            {nextStatuses.length > 0 && (
+            {nextStatuses.length + locationBlocked.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button size="sm" className="gap-2" disabled={statusLoading}>
@@ -413,6 +453,12 @@ export function OrderDetails({ order, onOrderUpdated }: OrderDetailsProps) {
                       className={s === 'cancelled' ? 'text-destructive' : ''}
                     >
                       {t(STATUS_ACTION_KEYS[s])}
+                    </DropdownMenuItem>
+                  ))}
+                  {locationBlocked.map((s) => (
+                    <DropdownMenuItem key={s} disabled className="flex-col items-start gap-0.5">
+                      <span>{t(STATUS_ACTION_KEYS[s])}</span>
+                      <span className="text-xs text-muted-foreground">{t('orders.parts.wholeOrderOnly')}</span>
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -440,6 +486,10 @@ export function OrderDetails({ order, onOrderUpdated }: OrderDetailsProps) {
       )}
 
       <OnlinePartDueBanner order={currentOrder} className="rounded-lg border p-3" />
+
+      {showLocationParts(currentOrder) && (
+        <OrderLocationParts order={currentOrder} onChanged={reloadParts} className="flex-shrink-0" />
+      )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col flex-1 min-h-0">
         <TabsList className={`grid w-full flex-shrink-0 ${hasEntitlements ? 'grid-cols-5' : 'grid-cols-4'}`}>

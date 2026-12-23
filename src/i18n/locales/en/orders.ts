@@ -624,6 +624,40 @@ export const orders = {
         bannerAction: 'Open',
         rowBadge: 'Fee change',
     },
+    /** Team accounts (2026-11-27): an order collected from several places, one part each. */
+    parts: {
+        title: 'Locations',
+        online: 'Online & services',
+        placeGone: 'A place that no longer exists',
+        yours: 'your part',
+        status: {
+            pending: 'Waiting for this location',
+            confirmed: 'Confirmed',
+            cannotFulfil: 'Can’t send its part',
+        },
+        confirmAction: 'Confirm my part',
+        declineAction: 'Can’t send',
+        declineTitle: 'Can’t send this part?',
+        declineBody:
+            'Say why {{place}} can’t send its part. The order stays as it is until someone who covers every location decides.',
+        reasonLabel: 'Reason',
+        reasonPlaceholder: 'For example: out of stock here',
+        reasonRequired: 'Say why this part can’t be sent.',
+        declineSubmit: 'Send',
+        confirmedMine: 'Your part is confirmed',
+        confirmedAll: 'Every location has confirmed. The order is now being prepared.',
+        declined: 'Marked as can’t send',
+        alreadyDecided: 'Someone already answered this part. Here is the latest.',
+        gone: 'This part is no longer yours to answer. Here is the latest.',
+        answerFailed: 'We could not save your answer. Please try again.',
+        notAllYours:
+            'You answer only for your own locations. Confirming, cancelling or refunding the whole order is done by someone who covers every location, such as the owner or a manager.',
+        blockedOwner:
+            'A location can’t send its part. You can confirm the whole order, change the delivery agency, or cancel it.',
+        wholeOrderOnly: 'Needs every location of this order',
+        rowBlocked: 'A location can’t send',
+        rowProgress: '{{done}}/{{total}} locations confirmed',
+    },
 } as const;
 
 export default orders;
