@@ -340,6 +340,17 @@ export const errors = {
         assistantAlerts: {
             AUTH_TEAM_PERMISSION_FORBIDDEN: 'Only the owner can see these alerts',
         },
+        /** The team screen is the owner's alone (api-doc/vendor/team.md). */
+        team: {
+            AUTH_TEAM_PERMISSION_FORBIDDEN: 'Only the owner can manage the team',
+        },
+        /** The invitation page: these refusals are about the invitation, not an invite being sent. */
+        teamInvitation: {
+            TEAM_ALREADY_MEMBER: 'You are already on this shop’s team. Sign in to open it.',
+            TEAM_CANNOT_INVITE_SELF: 'This is your own shop — you don’t need an invitation.',
+            AUTH_EMAIL_TAKEN: 'There is already an account with this address. Sign in to accept instead.',
+            AUTH_PHONE_TAKEN: 'There is already an account with this number. Sign in to accept instead.',
+        },
     },
 
     codes: {
@@ -420,6 +431,22 @@ export const errors = {
         ASSISTANT_ALERT_NO_CREDIT: 'Your WhatsApp assistant is out of credit. Top it up, then try again.',
         VENDOR_TOOLS_ANSWER_FAILED: 'Your answer didn’t reach the assistant. Please try again.',
         VENDOR_TOOLS_ANSWER_NOT_CONFIGURED: 'Answering alerts is turned off right now. Please try again later.',
+        /** The owner's team screen (api-doc/vendor/team.md § Errors) and the invitation page. */
+        TEAM_SEAT_LIMIT_REACHED: 'All {{limit}} team places on your plan are taken. Change your plan or remove someone first.',
+        TEAM_ALREADY_MEMBER: 'This person is already on your team, or already has an invitation waiting.',
+        TEAM_CANNOT_INVITE_SELF: 'That is your own address. Invite someone else.',
+        TEAM_WHATSAPP_INVITE_UNAVAILABLE: 'Invitations by WhatsApp aren’t available yet. Send it by email.',
+        TEAM_INVITE_RESEND_LIMIT_REACHED: 'This invitation was already sent 5 times. Cancel it and invite again.',
+        TEAM_PERMISSION_UNKNOWN: 'One of the permissions chosen doesn’t exist any more. Refresh and try again.',
+        TEAM_PERMISSION_OWNER_ONLY: 'One of the permissions chosen can only stay with you, the owner.',
+        TEAM_LOCATION_UNKNOWN: 'One of the places chosen doesn’t exist any more. Refresh and choose again.',
+        TEAM_ROLE_NAME_TAKEN: 'You already have a role with this name. Choose another name.',
+        TEAM_ROLE_IN_USE: 'Someone still has this role: {{names}}. Change their access first.',
+        TEAM_MEMBER_NOT_FOUND: 'This person is no longer on your team.',
+        TEAM_ROLE_NOT_FOUND: 'This role no longer exists.',
+        TEAM_MEMBER_STATUS_CONFLICT: 'This person’s access changed in the meantime. The list has been refreshed.',
+        TEAM_INVITE_NOT_FOUND: 'This invitation is no longer valid.',
+        TEAM_INVITE_ADDRESS_MISMATCH: 'This invitation was sent to another address. Sign in with that one.',
         AUTH_ADMIN_CALLER_NOT_CONFIGURED: 'That request could not be authorised.',
         AUTH_ADMIN_CALLER_TOKEN_INVALID: 'That request could not be authorised.',
         AUTH_ADMIN_CALLER_ACTOR_MISSING: 'That request could not be authorised.',

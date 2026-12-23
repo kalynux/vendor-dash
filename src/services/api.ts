@@ -440,6 +440,37 @@ export const api = {
         return res.json() as Promise<T>;
     },
 
+    /**
+     * GET with no session and no refresh — for a public page that may be
+     * opened by someone with no account here (a team invitation's preview).
+     */
+    async getPublic<T>(path: string): Promise<T> {
+        const res = await fetch(`${BASE_URL}${path}`, {
+            method: 'GET',
+            credentials: authStrategy.credentials,
+        });
+        if (!res.ok) throw await buildApiError(res);
+        return res.json() as Promise<T>;
+    },
+
+    /**
+     * POST with this device's session, but with no refresh and no sign-out:
+     * a 401 or 403 is thrown as it came. For a screen that only TRIES the
+     * session it may or may not have — accepting a team invitation, where
+     * "nobody is signed in here" must show a sign-in form, never send the
+     * visitor to `/login` and lose the invitation.
+     */
+    async postTrySession<T>(path: string, body?: unknown): Promise<T> {
+        const res = await fetch(`${BASE_URL}${path}`, {
+            method: 'POST',
+            credentials: authStrategy.credentials,
+            headers: { 'Content-Type': 'application/json', ...(await authStrategy.authHeaders()) },
+            body: body !== undefined ? JSON.stringify(body) : undefined,
+        });
+        if (!res.ok) throw await buildApiError(res);
+        return res.json() as Promise<T>;
+    },
+
     patch<T>(path: string, body?: unknown): Promise<T> {
         return request<T>(path, {
             method: 'PATCH',

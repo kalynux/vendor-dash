@@ -226,6 +226,15 @@ export const errors = {
         assistantAlerts: {
             AUTH_TEAM_PERMISSION_FORBIDDEN: 'Seul le propriétaire peut voir ces alertes',
         },
+        team: {
+            AUTH_TEAM_PERMISSION_FORBIDDEN: 'Seul le propriétaire peut gérer l’équipe',
+        },
+        teamInvitation: {
+            TEAM_ALREADY_MEMBER: 'Vous faites déjà partie de l’équipe de cette boutique. Connectez-vous pour l’ouvrir.',
+            TEAM_CANNOT_INVITE_SELF: 'C’est votre propre boutique : vous n’avez pas besoin d’invitation.',
+            AUTH_EMAIL_TAKEN: 'Un compte existe déjà avec cette adresse. Connectez-vous pour accepter.',
+            AUTH_PHONE_TAKEN: 'Un compte existe déjà avec ce numéro. Connectez-vous pour accepter.',
+        },
     },
 
     codes: {
@@ -298,6 +307,21 @@ export const errors = {
         ASSISTANT_ALERT_NO_CREDIT: 'Votre assistant WhatsApp n’a plus de crédit. Rechargez-le, puis réessayez.',
         VENDOR_TOOLS_ANSWER_FAILED: 'Votre réponse n’est pas parvenue à l’assistant. Veuillez réessayer.',
         VENDOR_TOOLS_ANSWER_NOT_CONFIGURED: 'La réponse aux alertes est désactivée pour le moment. Veuillez réessayer plus tard.',
+        TEAM_SEAT_LIMIT_REACHED: 'Les {{limit}} places d’équipe de votre forfait sont prises. Changez de forfait ou retirez d’abord quelqu’un.',
+        TEAM_ALREADY_MEMBER: 'Cette personne fait déjà partie de votre équipe, ou a déjà une invitation en attente.',
+        TEAM_CANNOT_INVITE_SELF: 'C’est votre propre adresse. Invitez quelqu’un d’autre.',
+        TEAM_WHATSAPP_INVITE_UNAVAILABLE: 'Les invitations par WhatsApp ne sont pas encore disponibles. Envoyez-la par e-mail.',
+        TEAM_INVITE_RESEND_LIMIT_REACHED: 'Cette invitation a déjà été envoyée 5 fois. Annulez-la et invitez à nouveau.',
+        TEAM_PERMISSION_UNKNOWN: 'Une des autorisations choisies n’existe plus. Actualisez et réessayez.',
+        TEAM_PERMISSION_OWNER_ONLY: 'Une des autorisations choisies ne peut rester qu’à vous, le propriétaire.',
+        TEAM_LOCATION_UNKNOWN: 'Un des lieux choisis n’existe plus. Actualisez et choisissez à nouveau.',
+        TEAM_ROLE_NAME_TAKEN: 'Vous avez déjà un rôle avec ce nom. Choisissez-en un autre.',
+        TEAM_ROLE_IN_USE: 'Quelqu’un a encore ce rôle : {{names}}. Modifiez d’abord son accès.',
+        TEAM_MEMBER_NOT_FOUND: 'Cette personne ne fait plus partie de votre équipe.',
+        TEAM_ROLE_NOT_FOUND: 'Ce rôle n’existe plus.',
+        TEAM_MEMBER_STATUS_CONFLICT: 'L’accès de cette personne a changé entre-temps. La liste a été actualisée.',
+        TEAM_INVITE_NOT_FOUND: 'Cette invitation n’est plus valable.',
+        TEAM_INVITE_ADDRESS_MISMATCH: 'Cette invitation a été envoyée à une autre adresse. Connectez-vous avec celle-ci.',
         AUTH_ADMIN_CALLER_NOT_CONFIGURED: "Cette requête n'a pas pu être autorisée.",
         AUTH_ADMIN_CALLER_TOKEN_INVALID: "Cette requête n'a pas pu être autorisée.",
         AUTH_ADMIN_CALLER_ACTOR_MISSING: "Cette requête n'a pas pu être autorisée.",

@@ -127,3 +127,10 @@ export const WORKSPACES_PATH = '/workspaces';
 
 /** The page another app sends a person to, with a 60-second code. */
 export const HANDOFF_PATH = '/auth/handoff';
+
+/**
+ * Where a team invitation's link lands — `<app>/team-invitation?token=…`
+ * (api-doc/auth/workspaces.md § Invitations). Public: the invitee may have no
+ * account yet. Also an Android App Link.
+ */
+export const TEAM_INVITATION_PATH = '/team-invitation';

@@ -36,6 +36,7 @@ import {
   Inbox,
   Coins,
   BotMessageSquare,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -103,6 +104,17 @@ const ASSISTANT_NAV_ITEM: NavItem = {
   badge: 'assistant',
 };
 
+/**
+ * The owner's team screen: members, roles, activity (api-doc/vendor/team.md).
+ * OWNER ONLY — `navFor` drops it for a team member. Both vendor kinds have it.
+ */
+const TEAM_NAV_ITEM: NavItem = {
+  id: 'team',
+  labelKey: 'nav.items.team',
+  path: '/dashboard/team',
+  icon: UsersRound,
+};
+
 // ─── Top group (scrolls) ──────────────────────────────────────────────────────
 
 export const PRIMARY_NAV: NavItem[] = [
@@ -143,6 +155,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { id: 'analytics', labelKey: 'nav.items.analytics', path: '/dashboard/analytics', icon: BarChart3 },
   { id: 'notifications', labelKey: 'nav.items.notifications', path: '/dashboard/notifications', icon: Bell, badge: 'notifications' },
   ASSISTANT_NAV_ITEM,
+  TEAM_NAV_ITEM,
   { id: 'tickets', labelKey: 'nav.items.tickets', path: '/dashboard/tickets', icon: Ticket },
   {
     id: 'agency',
@@ -214,6 +227,7 @@ export const PROVIDER_PRIMARY_NAV: NavItem[] = [
   { id: 'media', labelKey: 'nav.items.photos', path: '/dashboard/media', icon: ImageIcon },
   { id: 'notifications', labelKey: 'nav.items.notifications', path: '/dashboard/notifications', icon: Bell, badge: 'notifications' },
   ASSISTANT_NAV_ITEM,
+  TEAM_NAV_ITEM,
   { id: 'tickets', labelKey: 'nav.items.tickets', path: '/dashboard/tickets', icon: Ticket },
 ];
 
@@ -245,18 +259,24 @@ export const PROVIDER_FOOTER_NAV: NavItem[] = [
 /** The two menus for a vendor kind. Sellers get exactly what they had before. */
 export function navFor(
   kind: VendorKind,
-  { fileLibrary = true, assistantAlerts = true }: { fileLibrary?: boolean; assistantAlerts?: boolean } = {},
+  {
+    fileLibrary = true,
+    assistantAlerts = true,
+    team = true,
+  }: { fileLibrary?: boolean; assistantAlerts?: boolean; team?: boolean } = {},
 ): { primary: NavItem[]; footer: NavItem[] } {
   const nav = kind === 'provider'
     ? { primary: PROVIDER_PRIMARY_NAV, footer: PROVIDER_FOOTER_NAV }
     : { primary: PRIMARY_NAV, footer: FOOTER_NAV };
-  if (fileLibrary && assistantAlerts) return nav;
+  if (fileLibrary && assistantAlerts && team) return nav;
   const hidden = new Set<string>();
   // A team member without an editor key (O-25): no media library. They still
   // upload wherever their work needs it — that happens inside the forms.
   if (!fileLibrary) hidden.add('media');
   // A team member: the assistant alerts are the owner's.
   if (!assistantAlerts) hidden.add('assistant');
+  // A team member: managing the team is the owner's.
+  if (!team) hidden.add('team');
   return { primary: nav.primary.filter((item) => !hidden.has(item.id)), footer: nav.footer };
 }
 
@@ -282,6 +302,7 @@ export const PROVIDER_SECTIONS = new Set([
   'leads',
   'notifications',
   'assistant',
+  'team',
   'account',
   'settings',
   'transactions',

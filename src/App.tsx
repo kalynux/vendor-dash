@@ -17,6 +17,7 @@ import {
   StorePreview,
   WorkspacePicker,
   Handoff,
+  TeamInvitation,
   prefetchDashboard,
 } from '@/routes/lazy';
 import { DeepLinkFallback } from '@/routes/DeepLinkFallback';
@@ -45,7 +46,7 @@ import { OnboardingProvider, useOnboarding } from '@/onboarding/store/onboarding
 import { OnboardingGuard } from '@/onboarding/OnboardingGuard';
 import { OnboardingErrorBoundary } from '@/onboarding/OnboardingErrorBoundary';
 import { OnboardingSkeleton } from '@/onboarding/OnboardingSkeleton';
-import { ACCOUNT_CLOSED_PATH, HANDOFF_PATH, WORKSPACES_PATH } from '@/lib/signed-out-notice';
+import { ACCOUNT_CLOSED_PATH, HANDOFF_PATH, TEAM_INVITATION_PATH, WORKSPACES_PATH } from '@/lib/signed-out-notice';
 import { TeamContextProvider } from '@/team/TeamContextProvider';
 
 // i18n — binds the dashboard language to the vendor's Profile setting
@@ -205,6 +206,10 @@ function AppContent() {
                       on the web it is how a vendor arrives signed in at all. */}
                   <Route path={WORKSPACES_PATH} element={<WorkspacePicker />} />
                   <Route path={HANDOFF_PATH} element={<Handoff />} />
+                  {/* A team invitation's link (api-doc/auth/workspaces.md §
+                      Invitations). Public on every build: the invitee signs
+                      in or creates an account on the page itself. */}
+                  <Route path={TEAM_INVITATION_PATH} element={<TeamInvitation />} />
 
                   {/* `/account/confirm-email` used to be routed here and is GONE.
 

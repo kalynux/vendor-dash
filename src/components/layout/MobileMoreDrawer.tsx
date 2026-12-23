@@ -148,8 +148,8 @@ export function MobileMoreDrawer({ open, onOpenChange }: MobileMoreDrawerProps) 
   };
 
   const kind = useVendorKind();
-  const { canUseFileLibrary } = useTeamContext();
-  const nav = navFor(kind, { fileLibrary: canUseFileLibrary, assistantAlerts: showAssistantAlerts });
+  const { canUseFileLibrary, isOwner } = useTeamContext();
+  const nav = navFor(kind, { fileLibrary: canUseFileLibrary, assistantAlerts: showAssistantAlerts, team: isOwner });
   const onBar = kind === 'provider' ? PROVIDER_BAR_PATHS : TAB_BAR_PATHS;
   // Primary items not already in the bottom tab bar.
   const primaryItems = nav.primary.filter((item) => !onBar.has(item.path));

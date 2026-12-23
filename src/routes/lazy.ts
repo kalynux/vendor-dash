@@ -65,6 +65,10 @@ export const WorkspacePicker = lazy(() =>
 export const Handoff = lazy(() =>
     import('@/pages/auth').then((m) => ({ default: m.Handoff })),
 );
+/** Public, like the handoff page: where a team invitation's link lands. Its own chunk. */
+export const TeamInvitation = lazy(() =>
+    import('@/pages/auth/TeamInvitation').then((m) => ({ default: m.TeamInvitation })),
+);
 
 // ─── Onboarding ───────────────────────────────────────────────────────────────
 // The guard stays eager — it is what decides whether any of this is needed, and
@@ -118,6 +122,7 @@ export const Notifications = lazy(() =>
 export const AssistantAlerts = lazy(() =>
     import('@/pages/AssistantAlerts').then((m) => ({ default: m.AssistantAlerts })),
 );
+export const Team = lazy(() => import('@/pages/Team').then((m) => ({ default: m.Team })));
 export const Settings = lazy(() =>
     import('@/pages/Settings').then((m) => ({ default: m.Settings })),
 );

@@ -22,6 +22,7 @@ import {
     Agency,
     Analytics,
     AssistantAlerts,
+    Team,
     Customers,
     Inventory,
     Leads,
@@ -143,6 +144,7 @@ export function DashboardShell() {
                                 <Route path="notifications" element={<Notifications />} />
                                 {/* Owner only — the page sends a team member home. */}
                                 <Route path="assistant" element={<AssistantAlerts />} />
+                                <Route path="team" element={<Team />} />
                                 <Route path="account" element={<Navigate to="/dashboard/account/profile" replace />} />
                                 <Route path="account/closure" element={<AccountClosure />} />
                                 <Route path="account/:tab" element={<Account />} />
@@ -178,6 +180,7 @@ export function DashboardShell() {
                                 <Route path="notifications" element={<Notifications />} />
                                 {/* Owner only — the page sends a team member home. */}
                                 <Route path="assistant" element={<AssistantAlerts />} />
+                                <Route path="team" element={<Team />} />
                                 <Route path="account" element={<Navigate to="/dashboard/account/profile" replace />} />
                                 {/* Before `account/:tab` in spirit — a fixed segment outranks a
                                     param anyway. The `account/closure` deep link (ADR-A10). */}
