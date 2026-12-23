@@ -26,6 +26,7 @@ import type { PluginListenerHandle } from '@capacitor/core';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { notificationRoute, routeFromNotificationPath } from '@/lib/notifications.utils';
+import { TEAM_INVITATION_PATH } from '@/lib/signed-out-notice';
 import { assistantAlertRoute, isAssistantAlertPush } from '@/lib/assistant-alerts';
 import type { NotificationAggregateType } from '@/types/notifications.types';
 import { closeExternal } from '../browser';
@@ -85,6 +86,12 @@ export function routeFromUrl(rawUrl: string): string | null {
   const raw = isWebLink ? url.pathname : `${url.host}${url.pathname}`;
   const path = raw.replace(/\/{2,}/g, '/').replace(/^\/+|\/+$/g, '');
   if (!path) return null;
+
+  // A team invitation's link is a public page outside the dashboard, for both
+  // shapes — `wivendor://team-invitation?token=…` must not become
+  // `/dashboard/team-invitation`. The token rides in the query; the page reads
+  // it once and drops it from the address.
+  if (path === TEAM_INVITATION_PATH.slice(1)) return `${TEAM_INVITATION_PATH}${url.search}`;
 
   // A link minted by a NOTIFICATION rather than by this app speaks the backend's
   // eight-label vocabulary, not our route tree — `orders/665f…`, never

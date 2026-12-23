@@ -169,6 +169,36 @@ export const authService = {
     },
 
     /**
+     * Sign in only to accept a team invitation (api-doc/auth/workspaces.md §
+     * Invitations): `accept` takes a session of ANY role, so this sends no
+     * `app` — with `app: "vendor"` a person whose only account is a shopper one
+     * would be refused (`customer_only`) before they could join. Several
+     * workspaces → the first one that is open is entered; the session is only
+     * a key for `accept`, which is followed by a switch into the new seat.
+     *
+     * Throws `403 AUTH_WORKSPACE_UNAVAILABLE` (`no_workspace`) when there is
+     * nothing to sign in to.
+     */
+    async signInToAccept(identifier: string, password: string): Promise<void> {
+        const first = await adoptAnswer(
+            await api.postPublic(authStrategy.paths.login, { identifier, password }),
+        );
+        if (first.kind === 'session') return;
+        if (first.kind === 'choose') {
+            const pick = first.workspaces.find((w) => w.available);
+            if (pick) {
+                const entered = await adoptAnswer(
+                    await api.postPublic(authStrategy.paths.workspace, { ticket: first.ticket, workspaceId: pick.id }),
+                );
+                if (entered.kind === 'session') return;
+            }
+        }
+        throw new ApiError(403, 'AUTH_WORKSPACE_UNAVAILABLE', 'No workspace to accept the invitation from', {
+            detailsObject: { hint: 'no_workspace' },
+        });
+    },
+
+    /**
      * Redeem a `choose_workspace` ticket. 5 minutes, single use, and spent by
      * the attempt whatever it answers — on any refusal, sign in again.
      */

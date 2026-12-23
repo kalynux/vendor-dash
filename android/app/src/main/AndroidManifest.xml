@@ -111,6 +111,14 @@
                 <data android:scheme="https"
                       android:host="vendor.wi-mall.com"
                       android:pathPrefix="/settings/storage" />
+                <!-- Team accounts (2026-12-23): the owner's Team screen, and the
+                     public page a team invitation's email links to. -->
+                <data android:scheme="https"
+                      android:host="vendor.wi-mall.com"
+                      android:pathPrefix="/team" />
+                <data android:scheme="https"
+                      android:host="vendor.wi-mall.com"
+                      android:pathPrefix="/team-invitation" />
             </intent-filter>
         </activity>
 

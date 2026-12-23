@@ -260,8 +260,8 @@ export function Sidebar() {
   const { store } = useStoreStore();
   const kind = useVendorKind();
   const isProvider = kind === 'provider';
-  const { canUseFileLibrary } = useTeamContext();
-  const nav = navFor(kind, { fileLibrary: canUseFileLibrary, assistantAlerts: showAssistantAlerts });
+  const { canUseFileLibrary, isOwner } = useTeamContext();
+  const nav = navFor(kind, { fileLibrary: canUseFileLibrary, assistantAlerts: showAssistantAlerts, team: isOwner });
   const roleEntity = useOnboarding().session?.role_entity;
 
   // A provider has no store, so the top of the rail carries their own name and

@@ -98,7 +98,7 @@ export function notificationRoute(
       // not needed: the screen reads it from `GET /me/closure-request`.
       return '/dashboard/account/closure';
     case 'team':
-      return TEAM_ROUTE ?? '/dashboard/notifications';
+      return TEAM_ROUTE;
     default:
       return '/dashboard/notifications';
   }
@@ -106,12 +106,11 @@ export function notificationRoute(
 
 /**
  * The owner's Team screen — where the `team` label and the `team` aggregate
- * should land (api-doc/notifications/deep-links.md). This app has no Team
- * screen yet, so it is `null`: the two invitation notices read as plain
- * messages with no button, and their email / push link opens the inbox. Set it
- * when the screen exists and both start linking there.
+ * land (api-doc/notifications/deep-links.md): `team.invitation_accepted` and
+ * `team.invitation_declined` open the Members tab, whose list shows the change.
+ * Only the owner gets these notices; the screen sends a team member home.
  */
-const TEAM_ROUTE: string | null = null;
+const TEAM_ROUTE = '/dashboard/team';
 
 /**
  * Whether a notification has a screen of its own to open. The inbox draws no
@@ -120,8 +119,7 @@ const TEAM_ROUTE: string | null = null;
 export function notificationHasScreen(
   n: Pick<VendorNotification, 'aggregateType'>,
 ): boolean {
-  if (!n.aggregateType || !(n.aggregateType in AGGREGATE_ACTION_LABEL)) return false;
-  return n.aggregateType !== 'team' || TEAM_ROUTE !== null;
+  return !!n.aggregateType && n.aggregateType in AGGREGATE_ACTION_LABEL;
 }
 
 /**
@@ -182,7 +180,7 @@ export function routeFromNotificationPath(path: string): string | null {
       return tail === 'alerts' ? assistantAlertRoute(third) : null;
     case 'team':
       // `team.invitation_accepted` / `_declined` — see TEAM_ROUTE.
-      return TEAM_ROUTE ?? '/dashboard/notifications';
+      return TEAM_ROUTE;
     case 'settings':
       // Only `settings/storage` exists in the vocabulary. The media-storage quota
       // is rendered on Account → Billing, not under Settings — see
