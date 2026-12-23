@@ -64,7 +64,8 @@ that app.
 **Counting with `app`.** `login` counts only the workspaces the calling app lists: exactly one →
 signed in; several → `choose_workspace` with the filtered list; none, while the person has
 workspaces in another app → `403 AUTH_WORKSPACE_UNAVAILABLE` with `details.hint: "other_app"`
-(show "your workspaces are in the other app" and a link to it) — or, **since 2026-12-23**,
+(show "your workspaces are in the other app"; the refusal does **not** name the app or carry its
+address, so name the other apps without a link — kept by the owner 2026-12-23, open item D-3) — or, **since 2026-12-23**,
 `details.hint: "customer_only"` when the only thing the person has is their **customer** account
 (show "this is a shopper account" and a link to the website). The ticket remembers the app it was
 issued to, so `POST …/workspace` behaves as that app would.

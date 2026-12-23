@@ -79,7 +79,8 @@ Three behaviours the apps must handle; each is also written into the app section
   `choose_workspace` instead. Remove any client branch that relied on it (`auth-me` without a role
   still answers it).
 - `403 AUTH_WORKSPACE_UNAVAILABLE` carries `details.hint`: `other_app` ("your workspaces are in the
-  other app" + a link), `customer_only` ("this is a shopper account" + a link to the website — a
+  other app" — it does **not** say which app or its address, so name the other apps without a link;
+  open item D-3), `customer_only` ("this is a shopper account" + a link to the website — a
   **former** staff member with no seat left, O-24, or anyone whose only account is a customer one),
   `no_workspace`, `suspended`, `business_unavailable` ("this business is unavailable right now":
   the owner's account is suspended, O-26). Full table:
@@ -186,7 +187,10 @@ The link in the invitation email / WhatsApp message. Treat the token like a pass
   `403 ORDER_CANCEL_NEEDS_ALL_LOCATIONS`. Disable those buttons when any part has `inScope: false`.
   Dispatch and change of agency need only one part (O-10).
 - A paid-online order still moves to processing at payment, and its parts are confirmed
-  automatically (O-8); "cannot fulfil" stays available.
+  automatically (O-8). ⚠ **"Cannot fulfil" is then refused** (`409 ORDER_PART_ALREADY_DECIDED` on
+  every part): offer it only on a `pending` part of a `pending` order. The owner or a manager handles
+  a paid order (cancel, refund, change agency). Kept this way by the owner on 2026-12-23 and open for
+  a later change (TEAM-ACCOUNTS-PLAN § 2.4 D-1).
 - An order with no part at the member's locations is `404 ORDER_NOT_FOUND` (never 403).
 
 ### 8. Products, stock, customers, reviews for location-limited staff

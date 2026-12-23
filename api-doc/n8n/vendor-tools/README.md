@@ -192,7 +192,7 @@ What the answer route can return:
 | 200 | Taken. Returns the alert with `status: "answered"`. | Show it as done. |
 | 409 `ASSISTANT_ALERT_CLOSED` | Already answered, or over (`details.reason`: `already`, `expired`, `alert_unknown`). | Refresh. The alert is now closed. |
 | 422 `ASSISTANT_ALERT_BAD_TEXT` | The "Edit" text is empty or too long. | Let the vendor fix it. |
-| 422 `ASSISTANT_ALERT_NO_CREDIT` | Not enough credit for the AI to answer. | Offer the refill. The alert stays open. |
+| 422 `ASSISTANT_ALERT_NO_CREDIT` | Not enough credit for the AI to answer. | Offer the refill through the alert's own link buttons (e.g. "Recharger"): the refusal carries **no** top-up address (open item, 2026-12-23). The alert stays open. |
 | 422 `ASSISTANT_ALERT_BAD_BUTTON` | Not a button of this alert, or a link button. | Should not happen from the UI. |
 | 502 `VENDOR_TOOLS_ANSWER_FAILED` | Vendor Tools did not take it. The alert stays open. | Offer to retry. |
 | 503 `VENDOR_TOOLS_ANSWER_NOT_CONFIGURED` | Answering is off on this server. | Show an error. |

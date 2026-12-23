@@ -1323,6 +1323,10 @@ members holding `orders.manage` who cover every location of the order are alerte
 [notifications.md](./notifications.md); the member who marked the part is not). Same `409` / `404` as above;
 `422 ORDER_TERMINAL_STATE` on a cancelled or finished order.
 
+⚠ **Only a `pending` part can be marked.** A paid-online order's parts are confirmed automatically at
+payment, so on a paid order every part answers `409 ORDER_PART_ALREADY_DECIDED`; the owner or a manager
+handles it (cancel, refund, change agency). Kept by the owner on 2026-12-23 and open for a later change.
+
 A part marked "cannot fulfil" stops the order advancing through parts. The owner (or a manager
 covering all its locations) decides: confirm the whole order, change the agency, or cancel.
 
