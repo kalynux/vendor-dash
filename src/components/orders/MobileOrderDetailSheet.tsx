@@ -64,7 +64,18 @@ import { RefundDialog } from '@/components/customers/RefundDialog';
 import { REFUND_REASON_KEYS, refundStatusNote } from '@/components/customers/customer.constants';
 import { RefundRequestChip } from '@/components/orders/RefundRequestChip';
 import { useRefundEligibility } from '@/hooks/use-refund-eligibility';
-import { getEffectiveNextStatuses, STATUS_ACTION_KEYS, ORDER_STATUS_KEYS, canDispatchOrder, paidCancelNoticeKey } from '@/lib/orderStatus';
+import {
+  getEffectiveNextStatuses,
+  getLocationBlockedStatuses,
+  coversEveryPart,
+  showLocationParts,
+  STATUS_ACTION_KEYS,
+  ORDER_STATUS_KEYS,
+  canDispatchOrder,
+  paidCancelNoticeKey,
+} from '@/lib/orderStatus';
+import { OrderLocationParts } from './OrderLocationParts';
+import { useTeamContext } from '@/team/team-context';
 import { ApiError } from '@/types/api';
 import { toast } from 'sonner';
 import { CustomerAvatar } from '@/components/customers/CustomerAvatar';
@@ -137,6 +148,7 @@ interface Props {
 
 export function MobileOrderDetailSheet({ order: initialOrder, open, isDetailLoading, onOpenChange }: Props) {
   const { t } = useTranslation();
+  const { can: canTeam } = useTeamContext();
   const fmt = useFormatters();
   const { updateOrderStatus } = useOrderStore();
 
@@ -212,6 +224,11 @@ export function MobileOrderDetailSheet({ order: initialOrder, open, isDetailLoad
   const hasEntitlements = (order.entitlements?.length ?? 0) > 0;
   const frozen = isOrderFrozen(order);
   const nextStatuses = getEffectiveNextStatuses(order);
+  // Team accounts — same rule as the desktop detail: whole-order confirm,
+  // cancel and refund need every location of the order.
+  const locationBlocked = getLocationBlockedStatuses(order);
+  const coversAllParts = coversEveryPart(order);
+  const mayRefund = canTeam('orders.refund');
   const canDispatch = canDispatchOrder(order);
   const paidCancelKey = paidCancelNoticeKey(order);
   // Translated, so the confirm check reads the same key the prompt renders.
@@ -247,6 +264,8 @@ export function MobileOrderDetailSheet({ order: initialOrder, open, isDetailLoad
       await updateOrderStatus(order.id, status);
       setOrder(prev => prev ? { ...prev, status: status as Order['status'] } : prev);
       toast.success(t('orders.toast.markedAs', { status: t(ORDER_STATUS_KEYS[status]) }));
+      // A whole-order confirm marks every waiting part confirmed on the server.
+      if (order.locationParts?.length) void reloadParts();
     } catch (err) {
       if (err instanceof ApiError && err.status === 423 && err.code === 'ORDER_DISPUTE_HOLD') {
         setOrder(prev => prev ? {
@@ -256,6 +275,7 @@ export function MobileOrderDetailSheet({ order: initialOrder, open, isDetailLoad
         } : prev);
       }
       toast.error(getOrderErrorMessage(err));
+      if (err instanceof ApiError && err.code === 'ORDER_CANCEL_NEEDS_ALL_LOCATIONS') void reloadParts();
     } finally {
       setStatusLoading(false);
     }
@@ -271,6 +291,7 @@ export function MobileOrderDetailSheet({ order: initialOrder, open, isDetailLoad
       toast.success(t('orders.toast.cancelled'));
     } catch (err) {
       toast.error(getOrderErrorMessage(err));
+      if (err instanceof ApiError && err.code === 'ORDER_CANCEL_NEEDS_ALL_LOCATIONS') void reloadParts();
     } finally {
       setStatusLoading(false);
     }
@@ -280,6 +301,15 @@ export function MobileOrderDetailSheet({ order: initialOrder, open, isDetailLoad
   const reloadOrder = async () => {
     setOrder(await fetchOrderById(order.id));
   };
+
+  /** Re-read after a location answered its part (or a whole-order move touched the parts). */
+  async function reloadParts() {
+    try {
+      await reloadOrder();
+    } catch (err) {
+      toast.error(getOrderErrorMessage(err));
+    }
+  }
 
   const handleItemReassigned = (updated: Order) => {
     setOrder(updated);
@@ -463,6 +493,9 @@ export function MobileOrderDetailSheet({ order: initialOrder, open, isDetailLoad
                 {/* ── Details ── */}
                 {activeTab === 'details' && (
                   <div>
+                    {showLocationParts(order) && (
+                      <OrderLocationParts order={order} onChanged={reloadParts} className="border-b px-4 py-4" />
+                    )}
                     <Section
                       title={t('orders.detail.customer.title')}
                       icon={User}
@@ -958,8 +991,13 @@ export function MobileOrderDetailSheet({ order: initialOrder, open, isDetailLoad
                     {t('orders.actions.dispatchToAgency')}
                   </Button>
                 )}
-                {refund.canRefund && (
-                  <Button variant="outline" className="w-full gap-2" onClick={() => setRefundOpen(true)}>
+                {refund.canRefund && mayRefund && (
+                  <Button
+                    variant="outline"
+                    className="w-full gap-2"
+                    disabled={!coversAllParts}
+                    onClick={() => setRefundOpen(true)}
+                  >
                     <RotateCcw className="w-4 h-4" />
                     {t('orders.actions.refund')}
                   </Button>
@@ -967,7 +1005,7 @@ export function MobileOrderDetailSheet({ order: initialOrder, open, isDetailLoad
                 {refund.openRefundRequest && (
                   <RefundRequestChip status={refund.openRefundRequest.status} className="h-9 w-full" />
                 )}
-                {nextStatuses.length > 0 ? (
+                {nextStatuses.length + locationBlocked.length > 0 ? (
                   <DropdownMenu modal={false}>
                     <DropdownMenuTrigger asChild>
                       <Button className="w-full gap-2" disabled={statusLoading}>
@@ -984,6 +1022,12 @@ export function MobileOrderDetailSheet({ order: initialOrder, open, isDetailLoad
                           className={s === 'cancelled' ? 'text-destructive' : ''}
                         >
                           {t(STATUS_ACTION_KEYS[s])}
+                        </DropdownMenuItem>
+                      ))}
+                      {locationBlocked.map((s) => (
+                        <DropdownMenuItem key={s} disabled className="flex-col items-start gap-0.5">
+                          <span>{t(STATUS_ACTION_KEYS[s])}</span>
+                          <span className="text-xs text-muted-foreground">{t('orders.parts.wholeOrderOnly')}</span>
                         </DropdownMenuItem>
                       ))}
                     </DropdownMenuContent>

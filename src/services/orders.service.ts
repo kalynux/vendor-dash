@@ -6,7 +6,7 @@ import type { FileRef } from '@/types/file.types';
 import type { CodLimitForce, CodLimitHold } from '@/types/cod-limits.types';
 import type { DeliveryFeeProposal } from '@/types/delivery-fee-proposals.types';
 import type { OrderPartialPayment } from '@/types/partial-payment.types';
-import type { Order, OrderItem, Customer, OrderTimelineEvent, Entitlement, TimelineEventType, DisputeHold, OrderItemDelivery, OrderDeliveryTimelineEntry, VendorSettableStatus, PaymentMethod, DeliveryPayer, DeliveryPayerReason, ShipmentDeliveryFee } from '@/types';
+import type { Order, OrderItem, Customer, OrderTimelineEvent, Entitlement, TimelineEventType, DisputeHold, OrderItemDelivery, OrderDeliveryTimelineEntry, VendorSettableStatus, PaymentMethod, DeliveryPayer, DeliveryPayerReason, ShipmentDeliveryFee, OrderLocationPart } from '@/types';
 
 // ─── Error Handling ────────────────────────────────────────────────────────────
 
@@ -131,6 +131,8 @@ interface ApiOrderListItem {
   codLimitHeld?: boolean;
   /** 2026-10-04 — who paid delivery; `null` on a digital order. */
   deliveryPayer?: DeliveryPayer | null;
+  /** 2026-11-27 (team accounts) — one part per collection place. */
+  locationParts?: OrderLocationPart[];
 }
 
 interface ApiOrderDetail {
@@ -193,6 +195,8 @@ interface ApiOrderDetail {
   deliveryTimeline?: ApiDeliveryTimelineEntry[];
   /** 2026-10-02 — newest first; `[]` for digital orders. */
   deliveryFeeProposals?: DeliveryFeeProposal[];
+  /** 2026-11-27 (team accounts) — one part per collection place. */
+  locationParts?: OrderLocationPart[];
   notes?: Array<{
     id: string;
     message: string;
@@ -440,6 +444,25 @@ export function isOrderFrozen(order: Order): boolean {
   return order.disputeHold?.active === true || order.paymentStatus === 'disputed';
 }
 
+/** Absent on an older server → `undefined`, which every reader treats as "one place, nothing to show". */
+function adaptLocationParts(parts: OrderLocationPart[] | undefined): OrderLocationPart[] | undefined {
+  if (!Array.isArray(parts)) return undefined;
+  return parts.map((p) => ({
+    ...p,
+    id: p.id ?? null,
+    implicit: p.implicit === true,
+    location: p.location ?? null,
+    locations: Array.isArray(p.locations) ? p.locations : [],
+    itemIds: Array.isArray(p.itemIds) ? p.itemIds : [],
+    reason: p.reason ?? null,
+    decidedByUserId: p.decidedByUserId ?? null,
+    decidedAt: p.decidedAt ?? null,
+    // Missing on a malformed row: assume it is yours, so nothing is wrongly blocked —
+    // the server still refuses what is not.
+    inScope: p.inScope !== false,
+  }));
+}
+
 function adaptListItemToOrder(item: ApiOrderListItem): Order {
   return {
     id: item.id,
@@ -452,6 +475,7 @@ function adaptListItemToOrder(item: ApiOrderListItem): Order {
     disputeHold: adaptDisputeHold(item.dispute_hold),
     codLimitHeld: item.codLimitHeld === true,
     deliveryPayer: item.deliveryPayer ?? null,
+    locationParts: adaptLocationParts(item.locationParts),
     fulfillmentStatus: 'unfulfilled',
     total: item.total,
     subtotal: item.subtotal,
@@ -550,6 +574,7 @@ function adaptDetailToOrder(detail: ApiOrderDetail): Order {
     deliveries: detail.deliveries?.map(adaptOrderDelivery) ?? null,
     deliveryTimeline: detail.deliveryTimeline?.map(adaptDeliveryTimelineEntry) ?? [],
     deliveryFeeProposals: detail.deliveryFeeProposals ?? [],
+    locationParts: adaptLocationParts(detail.locationParts),
     createdAt: detail.createdAt,
     updatedAt: detail.updatedAt,
     tags: [],
@@ -666,6 +691,37 @@ export async function updateOrderStatus(id: string, status: VendorSettableStatus
   const res = await api.patch<UpdateStatusResponse>(`/vendor/orders/${id}/status`, { status });
   void refreshPendingOrdersCount();
   return adaptDetailToOrder(res.data);
+}
+
+// ─── Location parts (team accounts, 2026-11-27) ─────────────────────────────────
+
+interface PartAnswerResponse {
+  success: boolean;
+  data: ApiOrderDetail & { advanced?: boolean };
+}
+
+/**
+ * Confirm YOUR location's part of an order. When it is the last part and every
+ * part is now confirmed, the server moves the order to processing
+ * (`advanced: true`). `409 ORDER_PART_ALREADY_DECIDED` when someone answered
+ * it first; `404 ORDER_PART_NOT_FOUND` for a part that is not yours.
+ */
+export async function confirmOrderPart(orderId: string, partId: string): Promise<{ advanced: boolean }> {
+  const res = await api.post<PartAnswerResponse>(
+    `/vendor/orders/${encodeURIComponent(orderId)}/parts/${encodeURIComponent(partId)}/confirm`,
+    {},
+  );
+  const advanced = res.data?.advanced === true;
+  if (advanced) void refreshPendingOrdersCount();
+  return { advanced };
+}
+
+/** Mark YOUR location's part as one it cannot send (`reason`, 1–500 characters). The order does not move. */
+export async function markOrderPartCannotFulfil(orderId: string, partId: string, reason: string): Promise<void> {
+  await api.post<PartAnswerResponse>(
+    `/vendor/orders/${encodeURIComponent(orderId)}/parts/${encodeURIComponent(partId)}/cannot-fulfil`,
+    { reason },
+  );
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   PackageCheck,
   Banknote,
   CircleDollarSign,
+  MapPin,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -76,6 +77,7 @@ import {
   paidCancelNoticeKey,
   getCommonNextStatuses,
   canBulkDispatch,
+  partsRowHint,
 } from '@/lib/orderStatus';
 import {
   parseOrderFilters,
@@ -766,8 +768,31 @@ export function Orders() {
           <CircleDollarSign className="w-2.5 h-2.5" />{t('orders.feeProposals.rowBadge')}
         </Badge>
       )}
+      {partsRowBadge(order)}
     </>
   );
+
+  /**
+   * Team accounts: an order collected from several places — a location that
+   * cannot send its part, or how many have confirmed. Nothing for a one-place
+   * order, so a single-location shop sees no change.
+   */
+  function partsRowBadge(order: Order) {
+    const hint = partsRowHint(order);
+    if (!hint) return null;
+    if (hint.kind === 'blocked') {
+      return (
+        <Badge variant="outline" className="gap-1 text-[10px] px-1.5 py-0 h-4 border-orange-300 text-orange-700 bg-orange-50">
+          <MapPin className="w-2.5 h-2.5" />{t('orders.parts.rowBlocked')}
+        </Badge>
+      );
+    }
+    return (
+      <Badge variant="outline" className="gap-1 text-[10px] px-1.5 py-0 h-4 text-muted-foreground">
+        <MapPin className="w-2.5 h-2.5" />{t('orders.parts.rowProgress', { done: hint.done, total: hint.total })}
+      </Badge>
+    );
+  }
 
   /** A pending fee change blocks pickup — say so above the list. Opens the newest. */
   const feeProposalsBanner = pendingFees.count > 0 && pendingFees.orderIds.length > 0 && (

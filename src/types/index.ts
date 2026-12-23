@@ -133,6 +133,48 @@ export interface Order {
    * any fee is priced.
    */
   vendorBorneDelivery?: number | null;
+  /**
+   * Team accounts (2026-11-27) — list rows and detail. One part per place the
+   * order's items are collected from; each location confirms its own part.
+   * Absent on older servers. See api-doc/vendor/orders.md § order parts.
+   */
+  locationParts?: OrderLocationPart[];
+}
+
+/** Where a part of an order is collected from. */
+export interface OrderPartLocation {
+  kind: 'vendor_address' | 'agency_depot' | (string & {});
+  id: string;
+  agencyId: string | null;
+  /** `null` when the address / depot no longer exists. */
+  label: string | null;
+}
+
+/** `pending` until its location answers; a whole-order confirm or a payment confirms it too. */
+export type OrderPartStatus = 'pending' | 'confirmed' | 'cannot_fulfil' | (string & {});
+
+/**
+ * One location's share of an order (team accounts, WP-6).
+ *
+ * An order placed before 2026-11-27 comes back with ONE `implicit` part (`id`
+ * and `location` null) that cannot be answered on its own — confirm the whole
+ * order instead.
+ */
+export interface OrderLocationPart {
+  id: string | null;
+  implicit: boolean;
+  /** `null` for the "online & services" part (a digital order), and on the implicit part. */
+  location: OrderPartLocation | null;
+  locations: OrderPartLocation[];
+  itemIds: string[];
+  status: OrderPartStatus;
+  /** `null` for a system decision (payment, the delivery status catching up). */
+  decidedByUserId: string | null;
+  decidedAt: string | null;
+  /** The "cannot fulfil" reason. */
+  reason: string | null;
+  /** Whether YOUR locations cover this part. Always `true` for the owner. */
+  inScope: boolean;
 }
 
 /** Who paid an order's (or a shipment's) delivery — api-doc/vendor/orders.md (2026-10-04). Open for forward-compat. */
