@@ -1,7 +1,8 @@
-import { CalendarClock, Megaphone, Package, Percent, Sparkles } from 'lucide-react';
+import { CalendarClock, Megaphone, Package, Percent, Sparkles, Users } from 'lucide-react';
 import { SettingsSection } from '@/components/vendor-settings/SettingsSection';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { cn } from '@/lib/utils';
 import { useTranslation, useFormatters } from '@/i18n';
 import type { CurrentPlanData } from '@/types/billing.types';
 import {
@@ -26,6 +27,9 @@ export function CurrentPlanCard({ data, productCount, isProvider = false }: Curr
   const used = productCount ?? 0;
   const pct = cap && cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 0;
   const isFree = plan.price === 0;
+  const teamSeats = plan.maxTeamMembers ?? null;
+  // Renews, credits, plus commission (sellers) and team accounts (when known).
+  const statCount = 2 + (isProvider ? 0 : 1) + (teamSeats === null ? 0 : 1);
 
   return (
     <SettingsSection
@@ -48,7 +52,7 @@ export function CurrentPlanCard({ data, productCount, isProvider = false }: Curr
       info={t('billing.plan.info')}
       contentClassName="space-y-4"
     >
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-3">
+        <div className={cn('grid grid-cols-2 gap-4 sm:gap-3', statCount >= 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3')}>
           <Stat
             icon={<CalendarClock className="h-4 w-4" />}
             label={t('billing.plan.renewsOrExpires')}
@@ -70,6 +74,13 @@ export function CurrentPlanCard({ data, productCount, isProvider = false }: Curr
             label={t('billing.plan.creditAllowance')}
             value={fmt.number(plan.credit_allowance)}
           />
+          {teamSeats !== null && (
+            <Stat
+              icon={<Users className="h-4 w-4" />}
+              label={t('billing.plan.teamMembers')}
+              value={teamSeats > 0 ? fmt.number(teamSeats) : t('billing.plan.teamMembersNone')}
+            />
+          )}
         </div>
 
         {/* Product slots */}

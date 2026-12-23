@@ -60,6 +60,13 @@ export interface PricingPlan {
   /** Raw wire spellings — read through `vendorKind` / `maxActiveListings`. */
   vendor_kind?: 'seller' | 'provider' | null;
   max_active_listings?: number | null;
+  /**
+   * Staff accounts the plan allows (team accounts). `0` = no staff, there is
+   * no unlimited value. `null` when the reply did not carry it — then say
+   * nothing rather than "no team". Raw spelling: `max_team_members`.
+   */
+  maxTeamMembers?: number | null;
+  max_team_members?: number;
   is_active?: boolean;
   sort_order?: number;
   created_at?: string;

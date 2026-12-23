@@ -43,6 +43,7 @@ export function normalizePlan(plan: PricingPlan): PricingPlan {
     ...normalizeId(plan),
     vendorKind: plan.vendorKind ?? plan.vendor_kind ?? null,
     maxActiveListings: plan.maxActiveListings ?? plan.max_active_listings ?? null,
+    maxTeamMembers: plan.maxTeamMembers ?? plan.max_team_members ?? null,
   };
 }
 
@@ -53,9 +54,14 @@ export function planKind(plan: PricingPlan): 'seller' | 'provider' {
 
 // ─── Plans ──────────────────────────────────────────────────────────────────────
 
+/**
+ * The plans the vendor can buy. The server already lists only ACTIVE plans of
+ * this vendor's kind; the filter repeats that rule here so an archived plan
+ * can never be offered, whatever the reply holds.
+ */
 export async function fetchPlans(): Promise<PricingPlan[]> {
   const res = await api.get<PlansResponse>(`${BASE}/plans`);
-  return res.data.map(normalizePlan);
+  return res.data.filter((plan) => plan.is_active !== false).map(normalizePlan);
 }
 
 export async function fetchCurrentPlan(): Promise<CurrentPlanData> {

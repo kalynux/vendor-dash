@@ -35,6 +35,9 @@ export const billing = {
         creditAllowance: 'Credit allowance',
         activeProducts: 'Active products',
         activeListings: 'Live listings',
+        /** Staff accounts the plan allows (team accounts). */
+        teamMembers: 'Team accounts',
+        teamMembersNone: 'None',
         pendingQueued: '{{name}} queued',
         pendingStarts: 'Starts when your current plan ends.',
         pendingStartsOn: 'Starts when your current plan ends on {{date}}.',
@@ -52,6 +55,10 @@ export const billing = {
         activeListingsFeature: '{{cap}} live listings at once',
         unlimitedListings: 'Unlimited',
         commissionFeature: '{{percent}}% commission per sale',
+        /** Plan card line: staff accounts. `{{count}}` is always 1 or more. */
+        teamFeature: 'Team: up to {{count}} staff accounts',
+        teamFeatureOne: 'Team: 1 staff account',
+        teamFeatureNone: 'No team accounts',
         yourPlan: 'Your plan',
         defaultTier: 'Default tier',
         queued: 'Plan queued',

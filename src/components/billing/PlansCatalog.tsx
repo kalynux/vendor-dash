@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -77,6 +77,7 @@ export function PlansCatalog({ plans, current, onBuy, isProvider = false }: Plan
                     </Feature>
                   </>
                 )}
+                <TeamFeature count={plan.maxTeamMembers ?? null} />
               </ul>
               <div className="mt-auto">
                 {isCurrent ? (
@@ -104,6 +105,29 @@ export function PlansCatalog({ plans, current, onBuy, isProvider = false }: Plan
       })}
       </div>
     </div>
+  );
+}
+
+/**
+ * How many staff accounts the plan allows (team accounts). A plan with none
+ * says so in muted text, so the difference between plans is visible; nothing
+ * is drawn when the reply did not carry the number.
+ */
+function TeamFeature({ count }: { count: number | null }) {
+  const { t } = useTranslation();
+  if (count === null) return null;
+  if (count <= 0) {
+    return (
+      <li className="flex items-start gap-2 text-muted-foreground">
+        <Minus className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>{t('billing.plans.teamFeatureNone')}</span>
+      </li>
+    );
+  }
+  return (
+    <Feature>
+      {count === 1 ? t('billing.plans.teamFeatureOne') : t('billing.plans.teamFeature', { count })}
+    </Feature>
   );
 }
 
