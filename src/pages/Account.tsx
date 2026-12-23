@@ -8,6 +8,7 @@ import { ProfileSettings } from '@/components/vendor-settings/ProfileSettings';
 import { SecuritySettings } from '@/components/vendor-settings/SecuritySettings';
 import { PayoutSetupSettings } from '@/components/vendor-settings/PayoutSetupSettings';
 import { EarningsSummaryCard } from '@/components/vendor-settings/EarningsSummaryCard';
+import { OwnTeamMemberships, StaffProfile } from '@/components/team-seat/StaffProfile';
 import {
   DamageCompensationSection,
   EarningsAdjustmentsSection,
@@ -78,7 +79,7 @@ export function Account() {
   const isMobile = useIsMobile();
   const [signOutOpen, setSignOutOpen] = useState(false);
   const navigate = useNavigate();
-  const { workspaces } = useTeamContext();
+  const { workspaces, isOwner } = useTeamContext();
   const isProvider = useIsProvider();
   const allowedTabs: readonly string[] = isProvider ? PROVIDER_ACCOUNT_TABS : VALID_TABS;
 
@@ -99,7 +100,9 @@ export function Account() {
   const subtitleKey: TranslationKey =
     isProvider && activeTab === 'billing'
       ? 'account.tabSubtitles.billingProvider'
-      : TAB_SUBTITLE_KEYS[activeTab];
+      : !isOwner && activeTab === 'profile'
+        ? 'teamSeat.profile.subtitle'
+        : TAB_SUBTITLE_KEYS[activeTab];
   const labelKey: TranslationKey =
     isProvider && activeTab === 'billing' ? 'nav.items.plansCredits' : TAB_LABEL_KEYS[activeTab];
 
@@ -138,7 +141,16 @@ export function Account() {
   const panes = (
     <Tabs value={tab} className="w-full">
       <TabsContent value="profile" className="space-y-6">
-        <ProfileSettings />
+        {/* A team member's session carries the BUSINESS's profile — not theirs
+            to edit. They get their own place in the shop instead. */}
+        {isOwner ? (
+          <>
+            <ProfileSettings />
+            <OwnTeamMemberships />
+          </>
+        ) : (
+          <StaffProfile />
+        )}
       </TabsContent>
 
       <TabsContent value="store" className="space-y-6">
@@ -168,7 +180,8 @@ export function Account() {
           <EarningsSummaryCard />
           <EarningsAdjustmentsSection />
           <DamageCompensationSection />
-          <PayoutSetupSettings />
+          {/* Where the money goes is the owner's alone (`payouts.setup`). */}
+          {isOwner && <PayoutSetupSettings />}
         </SettingsSections>
       </TabsContent>
 

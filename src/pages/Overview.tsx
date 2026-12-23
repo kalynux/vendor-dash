@@ -45,6 +45,9 @@ import type { StockAlert } from '@/types/inventory.types';
 import { fetchStockAlerts } from '@/services/inventory.service';
 import { DATE_RANGE_PRESET_KEYS } from '@/services/analytics.service';
 import { useTranslation, useApiError, useFormatters } from '@/i18n';
+import { ACCESS, useAllows } from '@/team/access';
+import { StaffHome } from '@/team/StaffHome';
+import { useTeamContext } from '@/team/team-context';
 
 interface MetricCardProps {
   title: string;
@@ -204,22 +207,34 @@ export function Overview() {
   const [orderSheetOpen, setOrderSheetOpen] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(isOrderLoading);
 
+  // A team member sees only the figures their roles open (`@/team/access`) —
+  // and the page never asks for the others. An owner holds all three.
+  const allows = useAllows();
+  const { isOwner } = useTeamContext();
+  const analyticsAccess = allows(ACCESS.analytics);
+  const ordersAccess = allows(ACCESS.orders);
+  const stockAccess = allows(ACCESS.inventory);
+  const showStaffHome = !isOwner && !analyticsAccess && !ordersAccess && !stockAccess;
+
   // Re-runs whenever the selected date range changes (fetchAnalytics is
   // re-memoized on range change in the store).
   useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
+    if (analyticsAccess) fetchAnalytics();
+  }, [fetchAnalytics, analyticsAccess]);
 
   useEffect(() => {
-    fetchOrders({ limit: 5 });
-  }, [fetchOrders]);
+    if (ordersAccess) fetchOrders({ limit: 5 });
+  }, [fetchOrders, ordersAccess]);
 
   // The header's refresh icon: figures, recent orders, and — by remounting
   // it — the low-stock card, which loads itself.
   const [refreshToken, setRefreshToken] = useState(0);
   const refreshPage = () => {
     setRefreshToken((n) => n + 1);
-    return Promise.all([fetchAnalytics(), fetchOrders({ limit: 5 }, { silent: true })]);
+    return Promise.all([
+      analyticsAccess ? fetchAnalytics() : undefined,
+      ordersAccess ? fetchOrders({ limit: 5 }, { silent: true }) : undefined,
+    ]);
   };
 
 
@@ -275,9 +290,11 @@ export function Overview() {
               : []
           }
           subheader={
-            <div className="flex justify-end">
-              <DateRangePicker value={dateRange} onChange={setDateRange} />
-            </div>
+            analyticsAccess ? (
+              <div className="flex justify-end">
+                <DateRangePicker value={dateRange} onChange={setDateRange} />
+              </div>
+            ) : undefined
           }
         />
 
@@ -287,6 +304,9 @@ export function Overview() {
         {/* Phones only — wider screens get it from the shell, above every page. */}
         <ClosureRequestBanner />
 
+        {showStaffHome && <StaffHome />}
+
+        {analyticsAccess && (<>
         {/* Total sales card with sparkline */}
         <Card>
           <CardContent className="p-4">
@@ -417,8 +437,10 @@ export function Overview() {
             </CardContent>
           </Card>
         </div>
+        </>)}
 
         {/* Recent orders */}
+        {ordersAccess && (<>
         <div className="flex justify-between items-center">
           <h2 className="font-semibold">{t('overview.recentOrders.titleShort')}</h2>
           <Button variant="ghost" size="sm" className="gap-1" onClick={() => navigate('orders')}>
@@ -453,9 +475,10 @@ export function Overview() {
             </button>
           ))}
         </div>
+        </>)}
 
         {/* Low Stock Alert */}
-        <LowStockWidget key={refreshToken} />
+        {stockAccess && <LowStockWidget key={refreshToken} />}
 
         <MobileOrderDetailSheet
           order={selectedOrder}
@@ -480,9 +503,12 @@ export function Overview() {
             <p className="text-muted-foreground">{t('overview.subtitle')}</p>
           </div>
         </div>
-        <DateRangePicker value={dateRange} onChange={setDateRange} />
+        {analyticsAccess && <DateRangePicker value={dateRange} onChange={setDateRange} />}
       </div>
 
+      {showStaffHome && <StaffHome />}
+
+      {analyticsAccess && (<>
       {/* KPI cards — 4 columns */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
@@ -554,10 +580,14 @@ export function Overview() {
         </Card>
       </div>
 
+      </>)}
+
       {/* Bottom Row — 60% / 40% split (3 + 2 columns) */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Recent Orders — col-span-3 */}
-        <Card className="lg:col-span-3">
+        {ordersAccess && (
+        // Full width when nothing else in this row is open to a team member.
+        <Card className={analyticsAccess || isOwner || stockAccess ? 'lg:col-span-3' : 'lg:col-span-5'}>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>{t('overview.recentOrders.title')}</CardTitle>
@@ -595,9 +625,11 @@ export function Overview() {
             </div>
           </CardContent>
         </Card>
+        )}
 
         {/* Right column — Earnings + Quick Actions + Low Stock */}
         <div className="lg:col-span-2 space-y-6">
+          {analyticsAccess && (
           <Card>
             <CardHeader>
               <CardTitle>{t('analytics.earnings.title')}</CardTitle>
@@ -607,8 +639,10 @@ export function Overview() {
               <EarningsSummary />
             </CardContent>
           </Card>
+          )}
 
-          {/* Quick Actions */}
+          {/* Quick Actions — not wired to anything yet; the owner's alone. */}
+          {isOwner && (
           <Card>
             <CardHeader>
               <CardTitle>{t('overview.quickActions.title')}</CardTitle>
@@ -647,9 +681,10 @@ export function Overview() {
               </div>
             </CardContent>
           </Card>
+          )}
 
           {/* Low Stock */}
-          <LowStockWidget key={refreshToken} />
+          {stockAccess && <LowStockWidget key={refreshToken} />}
         </div>
       </div>
     </div>

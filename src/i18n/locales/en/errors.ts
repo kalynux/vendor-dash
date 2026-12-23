@@ -351,6 +351,12 @@ export const errors = {
             AUTH_EMAIL_TAKEN: 'There is already an account with this address. Sign in to accept instead.',
             AUTH_PHONE_TAKEN: 'There is already an account with this number. Sign in to accept instead.',
         },
+        /** A team member's own seat: its settings, leaving it (api-doc/auth/workspaces.md). */
+        teamSeat: {
+            AUTH_WORKSPACE_UNAVAILABLE: 'Open this shop to change your settings in it.',
+            TEAM_MEMBER_NOT_FOUND: 'You’re no longer on this team.',
+            TEAM_MEMBER_STATUS_CONFLICT: 'You have already left this team.',
+        },
     },
 
     codes: {

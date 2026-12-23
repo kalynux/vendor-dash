@@ -134,7 +134,12 @@ function PermissionList({ keys, catalog, tr }: { keys: string[]; catalog: TeamCa
   return <p className="text-xs text-muted-foreground">{labels.join(' · ')}</p>;
 }
 
-/** `details.members` of `TEAM_ROLE_IN_USE`, as names — strings or member-like objects. */
+/**
+ * Names from `details.members` of `TEAM_ROLE_IN_USE`, when it is a list.
+ * Today the server sends a COUNT there (`team-management.service.ts`,
+ * `deleteRole`), which yields '' and the caller falls back to the role's
+ * `membersCount`; names are read in case a later server sends them.
+ */
 function namesOf(err: unknown): string {
   if (!(err instanceof ApiError)) return '';
   const members = err.detailsObject?.members;

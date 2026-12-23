@@ -36,6 +36,7 @@ import referrals from './referrals';
 import listings from './listings';
 import assistantAlerts from './assistantAlerts';
 import team from './team';
+import teamSeat from './teamSeat';
 
 export const fr: DeepPartial<Messages> = {
     auth,
@@ -64,6 +65,7 @@ export const fr: DeepPartial<Messages> = {
     listings,
     assistantAlerts,
     team,
+    teamSeat,
 };
 
 export default fr;

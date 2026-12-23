@@ -35,6 +35,7 @@ import referrals from './referrals';
 import listings from './listings';
 import assistantAlerts from './assistantAlerts';
 import team from './team';
+import teamSeat from './teamSeat';
 
 export const en = {
     auth,
@@ -63,6 +64,7 @@ export const en = {
     listings,
     assistantAlerts,
     team,
+    teamSeat,
 } as const;
 
 export default en;

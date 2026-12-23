@@ -12,6 +12,7 @@ import { MobileMoreDrawer } from './MobileMoreDrawer';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { quickActionsFor, type QuickAction } from '@/config/quickActions';
 import { useTeamContext } from '@/team/team-context';
+import { ACCESS, useAllows, type Access } from '@/team/access';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { useKeyboardOpen } from '@/platform/shell/keyboard';
 import { useVendorKind } from '@/hooks/use-vendor-kind';
@@ -73,7 +74,9 @@ export function MobileTabBar() {
   const kind = useVendorKind();
   const isProvider = kind === 'provider';
   const { canUseFileLibrary } = useTeamContext();
-  const quickActions = quickActionsFor(kind, { fileLibrary: canUseFileLibrary });
+  // A team member gets only the tabs and "+" actions their roles open.
+  const allows = useAllows();
+  const quickActions = quickActionsFor(kind, { fileLibrary: canUseFileLibrary, allows });
   const { pathname } = useLocation();
   const onPath = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
 
@@ -85,14 +88,20 @@ export function MobileTabBar() {
     setQuickActionsOpen(false);
   };
 
-  const tabs: { labelKey: TranslationKey; icon: React.ElementType; route: LegacyRoute; badge?: number }[] = [
+  type Tab = { labelKey: TranslationKey; icon: React.ElementType; route: LegacyRoute; badge?: number; access?: Access };
+  const tabs: Tab[] = ([
     { labelKey: 'nav.items.overview', icon: LayoutDashboard, route: 'overview' },
-    { labelKey: 'nav.items.orders', icon: ShoppingCart, route: 'orders', badge: pendingOrders },
-  ];
+    { labelKey: 'nav.items.orders', icon: ShoppingCart, route: 'orders', badge: pendingOrders, access: ACCESS.orders },
+  ] satisfies Tab[]).filter((tab) => allows(tab.access));
 
-  const rightTabs: { labelKey: TranslationKey; icon: React.ElementType; route: LegacyRoute }[] = [
-    { labelKey: 'nav.items.products', icon: Package, route: 'products' },
-  ];
+  const rightTabs: Tab[] = ([
+    { labelKey: 'nav.items.products', icon: Package, route: 'products', access: ACCESS.products },
+  ] satisfies Tab[]).filter((tab) => allows(tab.access));
+  const providerTabs = {
+    listings: allows(ACCESS.listings),
+    leads: allows(ACCESS.leads),
+    credits: allows(ACCESS.billing),
+  };
 
   return (
     <>
@@ -107,18 +116,22 @@ export function MobileTabBar() {
           <div className="flex items-center justify-around h-16 px-2">
             {isProvider ? (
               <>
+                {providerTabs.listings && (
                 <TabButton
                   label={t('nav.items.listingsShort')}
                   icon={Megaphone}
                   active={!moreOpen && onPath(PROVIDER_TAB_PATHS[0])}
                   onClick={() => reactNavigate(PROVIDER_TAB_PATHS[0])}
                 />
+                )}
+                {providerTabs.leads && (
                 <TabButton
                   label={t('nav.items.leads')}
                   icon={Inbox}
                   active={!moreOpen && onPath(PROVIDER_TAB_PATHS[1])}
                   onClick={() => reactNavigate(PROVIDER_TAB_PATHS[1])}
                 />
+                )}
               </>
             ) : tabs.map((tab) => (
               <TabButton
@@ -131,7 +144,8 @@ export function MobileTabBar() {
               />
             ))}
 
-            {/* FAB */}
+            {/* FAB — only when there is something to create. */}
+            {quickActions.length > 0 && (
             <button
               onClick={() => setQuickActionsOpen(true)}
               aria-label={t('nav.mobile.quickActions')}
@@ -139,14 +153,17 @@ export function MobileTabBar() {
             >
               <Plus className="w-6 h-6" strokeWidth={2.5} />
             </button>
+            )}
 
             {isProvider ? (
+              providerTabs.credits && (
               <TabButton
                 label={t('nav.items.credits')}
                 icon={Coins}
                 active={!moreOpen && onPath(PROVIDER_TAB_PATHS[2])}
                 onClick={() => reactNavigate(PROVIDER_TAB_PATHS[2])}
               />
+              )
             ) : rightTabs.map((tab) => (
               <TabButton
                 key={tab.route}

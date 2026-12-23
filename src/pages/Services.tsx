@@ -11,6 +11,8 @@ import { SubPageHeader } from '@/components/layout/SubPageHeader';
 import { RefreshButton } from '@/components/common/RefreshButton';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useRouteSwipe } from '@/hooks/use-route-swipe';
+import { ACCESS, useAllows } from '@/team/access';
+import { useTeamContext } from '@/team/team-context';
 import { fetchCalendarStatus } from '@/services/services.service';
 import type { CalendarStatus } from '@/types/services.types';
 import { useTranslation, type TranslationKey } from '@/i18n';
@@ -77,6 +79,10 @@ export function Services() {
 
   // Before the redirect below — a hook cannot sit behind an early return.
   useRouteSwipe(TAB_RING);
+  // A team member: the calendar status needs `bookings.read`, connecting it is
+  // the owner's alone (`@/team/access`).
+  const bookingsAccess = useAllows()(ACCESS.bookings);
+  const { isOwner } = useTeamContext();
 
   const [reloadToken, setReloadToken] = useState(0);
   const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
@@ -93,12 +99,13 @@ export function Services() {
    * a connect/disconnect updates the banner and badges without a reload.
    */
   useEffect(() => {
+    if (!bookingsAccess) return;
     let cancelled = false;
     fetchCalendarStatus()
       .then((s) => { if (!cancelled) setCalendar(s); })
       .catch(() => { if (!cancelled) setCalendar(null); });
     return () => { cancelled = true; };
-  }, [calendarRefreshKey]);
+  }, [calendarRefreshKey, bookingsAccess]);
 
   // Route to the create wizard when navigated with `state.create` (quick actions).
   useEffect(() => {
@@ -185,7 +192,7 @@ export function Services() {
     return <Navigate to="/dashboard/services" replace />;
   }
 
-  const showConnectBanner = calendar?.connected === false && tab !== 'calendar';
+  const showConnectBanner = isOwner && calendar?.connected === false && tab !== 'calendar';
 
   const connectBanner = showConnectBanner && (
     <button

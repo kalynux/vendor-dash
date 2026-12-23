@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { SettingsSection } from '@/components/vendor-settings/SettingsSection';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { ACCESS, useAllows } from '@/team/access';
 import { useFormatters, useTranslation, Trans } from '@/i18n';
 import { CardSkeleton } from '@/components/billing/BillingSkeletons';
 import { fetchEarningsBalance, fetchLatestPayout, requestPayout } from '@/services/earnings.service';
@@ -25,6 +26,8 @@ import {
 
 export function EarningsSummaryCard() {
   const { t } = useTranslation();
+  const allows = useAllows();
+  const mayRequest = allows(ACCESS.requestPayout);
   const fmt = useFormatters();
   const navigate = useNavigate();
   const [balance, setBalance] = useState<EarningsBalance | null>(null);
@@ -170,10 +173,13 @@ export function EarningsSummaryCard() {
         )}
 
         <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-          <Button onClick={onRequestPayout} disabled={!canRequest || requesting} className="gap-2">
-            {requesting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {t('account.earnings.requestWithdrawal')}
-          </Button>
+          {/* A team member reads the balance with `money.read`; asking for it needs `payouts.request`. */}
+          {mayRequest && (
+            <Button onClick={onRequestPayout} disabled={!canRequest || requesting} className="gap-2">
+              {requesting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t('account.earnings.requestWithdrawal')}
+            </Button>
+          )}
           {/* An open request owns the explanation: saying "nothing available" while
               a payout is in flight hides where the money went. */}
           {hasOpenRequest && latestPayout && (
@@ -235,9 +241,11 @@ export function EarningsSummaryCard() {
                 {latestPayout.rejectionReason || t('account.earnings.status.noReason')}
               </p>
             )}
-            <Button variant="outline" size="sm" onClick={viewTicket} className="gap-1.5">
-              <ExternalLink className="h-3.5 w-3.5" /> {t('account.earnings.viewTicket')}
-            </Button>
+            {allows(ACCESS.tickets) && (
+              <Button variant="outline" size="sm" onClick={viewTicket} className="gap-1.5">
+                <ExternalLink className="h-3.5 w-3.5" /> {t('account.earnings.viewTicket')}
+              </Button>
+            )}
           </div>
         )}
     </SettingsSection>

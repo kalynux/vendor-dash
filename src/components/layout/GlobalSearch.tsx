@@ -8,6 +8,7 @@ import { OrderStatusBadge } from '@/components/orders/OrderStatusBadge';
 import { CustomerAvatar } from '@/components/customers/CustomerAvatar';
 import { quickActionsFor, type QuickAction } from '@/config/quickActions';
 import { useTeamContext } from '@/team/team-context';
+import { ACCESS, useAllows } from '@/team/access';
 import { fetchOrders } from '@/services/orders.service';
 import { fetchProducts } from '@/services/products.service';
 import { fetchCustomers } from '@/services/customers.service';
@@ -87,6 +88,15 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
   const { t } = useTranslation();
   const fmt = useFormatters();
   const navigate = useNavigate();
+  const allows = useAllows();
+  const searchable = useMemo(
+    () => ({
+      orders: allows(ACCESS.orders),
+      products: allows(ACCESS.products),
+      customers: allows(ACCESS.customers),
+    }),
+    [allows],
+  );
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Results>(EMPTY);
@@ -120,10 +130,13 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
     setLoading(true);
     const id = ++requestId.current;
     const timer = setTimeout(async () => {
+      // A team member searches only what their roles let them read — a
+      // refused group would only come back empty after a wasted request.
+      const skip = Promise.resolve({ data: [] as never[] });
       const [orders, products, customers] = await Promise.allSettled([
-        fetchOrders({ q: trimmed, limit: PER_GROUP }),
-        fetchProducts({ q: trimmed, limit: PER_GROUP }),
-        fetchCustomers({ search: trimmed, limit: PER_GROUP }),
+        searchable.orders ? fetchOrders({ q: trimmed, limit: PER_GROUP }) : skip,
+        searchable.products ? fetchProducts({ q: trimmed, limit: PER_GROUP }) : skip,
+        searchable.customers ? fetchCustomers({ search: trimmed, limit: PER_GROUP }) : skip,
       ]);
       // A slower, older request must not overwrite a newer one.
       if (id !== requestId.current) return;
@@ -137,7 +150,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
       setLoading(false);
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [trimmed, searching]);
+  }, [trimmed, searching, searchable]);
 
   const go = (path: string) => {
     if (searching) rememberQuery(trimmed);
@@ -170,7 +183,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
           </span>
         ),
       }));
-      const actionEntries: Entry[] = quickActionsFor('seller', { fileLibrary: canUseFileLibrary }).map((action) => ({
+      const actionEntries: Entry[] = quickActionsFor('seller', { fileLibrary: canUseFileLibrary, allows }).map((action) => ({
         key: `action-${action.id}`,
         run: () => runQuickAction(action),
         render: (isActive) => (
@@ -247,7 +260,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
     ];
     // `go` / `runQuickAction` close over navigate + the query, both covered here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searching, results, recent, trimmed, t, fmt, canUseFileLibrary]);
+  }, [searching, results, recent, trimmed, t, fmt, canUseFileLibrary, allows]);
 
   const flat = groups.flatMap((g) => g.entries);
   const hasResults = flat.length > 0;

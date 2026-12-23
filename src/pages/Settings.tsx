@@ -14,6 +14,7 @@ import { MobilePageHeader } from '@/components/layout/MobilePageHeader';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useRouteSwipe } from '@/hooks/use-route-swipe';
 import { useTranslation, type TranslationKey } from '@/i18n';
+import { ACCESS, useAllows } from '@/team/access';
 
 const VALID_TABS = ['policies', 'notifications', 'preferences'] as const;
 /** A service provider has no policies or order rules — only these two. */
@@ -47,6 +48,11 @@ export function Settings() {
   const isProvider = useIsProvider();
   const allowedTabs: readonly string[] = isProvider ? PROVIDER_SETTINGS_TABS : VALID_TABS;
 
+  // A team member sees only the cards their roles open (`@/team/access`).
+  const allows = useAllows();
+  const storeCards = allows(ACCESS.policiesStore);
+  const deliveryCards = allows(ACCESS.policiesDelivery);
+
   // Before the redirect below — a hook cannot sit behind an early return.
   useRouteSwipe(isProvider ? PROVIDER_RING : TAB_RING);
 
@@ -59,11 +65,11 @@ export function Settings() {
   const panes = (
     <Tabs value={tab} className="w-full">
       <TabsContent value="policies" className="space-y-6">
-        <PoliciesSettings />
+        {storeCards && <PoliciesSettings />}
         {/* Each its own card and its own save — never part of the policies PATCH. */}
-        <DeliveryTermsSettings />
-        <CodTermsSettings />
-        <PartialPaymentSettings />
+        {deliveryCards && <DeliveryTermsSettings />}
+        {deliveryCards && <CodTermsSettings />}
+        {storeCards && <PartialPaymentSettings />}
       </TabsContent>
 
       <TabsContent value="notifications" className="space-y-6">

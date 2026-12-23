@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { usePendingClosureRequest } from '@/lib/pending-closure-request';
 import { cn } from '@/lib/utils';
 import { useFormatters, useTranslation } from '@/i18n';
+import { useTeamContext } from '@/team/team-context';
 
 const CLOSURE_ROUTE = '/dashboard/account/closure';
 
@@ -15,6 +16,13 @@ const CLOSURE_ROUTE = '/dashboard/account/closure';
  * the closure screen itself, which says the same thing at length.
  */
 export function ClosureRequestBanner({ className }: { className?: string }) {
+  // Closing the shop is the owner's alone — `GET /me/closure-request` refuses a
+  // team member, so the banner never even asks for them.
+  const { isOwner } = useTeamContext();
+  return isOwner ? <OwnerClosureRequestBanner className={className} /> : null;
+}
+
+function OwnerClosureRequestBanner({ className }: { className?: string }) {
   const { t } = useTranslation();
   const fmt = useFormatters();
   const { pathname } = useLocation();

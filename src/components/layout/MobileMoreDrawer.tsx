@@ -10,7 +10,7 @@ import { nameInitials } from '@/components/customers/customer.constants';
 import { useAuth } from '@/app-context';
 import { useNotificationStore } from '@/store';
 import {
-  navFor, PROVIDER_TAB_PATHS, type NavItem, type NavChild, type NavBadge,
+  applyAccess, navFor, PROVIDER_TAB_PATHS, type NavItem, type NavChild, type NavBadge,
 } from '@/config/navigation';
 import { useVendorKind } from '@/hooks/use-vendor-kind';
 import { useTeamContext } from '@/team/team-context';
@@ -148,8 +148,14 @@ export function MobileMoreDrawer({ open, onOpenChange }: MobileMoreDrawerProps) 
   };
 
   const kind = useVendorKind();
-  const { canUseFileLibrary, isOwner } = useTeamContext();
-  const nav = navFor(kind, { fileLibrary: canUseFileLibrary, assistantAlerts: showAssistantAlerts, team: isOwner });
+  const team = useTeamContext();
+  const { canUseFileLibrary, isOwner } = team;
+  // A team member sees only what their roles open (`@/team/access`); the
+  // Team item itself is the owner's only.
+  const nav = applyAccess(
+    navFor(kind, { fileLibrary: canUseFileLibrary, assistantAlerts: showAssistantAlerts, team: isOwner }),
+    team,
+  );
   const onBar = kind === 'provider' ? PROVIDER_BAR_PATHS : TAB_BAR_PATHS;
   // Primary items not already in the bottom tab bar.
   const primaryItems = nav.primary.filter((item) => !onBar.has(item.path));

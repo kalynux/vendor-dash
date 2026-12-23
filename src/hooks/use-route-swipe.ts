@@ -1,8 +1,10 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useSwipeNavigate } from '@/hooks/use-swipe-navigate';
+import { useVendorKind } from '@/hooks/use-vendor-kind';
+import { usePathAllowed } from '@/team/access';
 
 /**
  * Swipe sideways to move along an ordered list of routes.
@@ -34,7 +36,10 @@ import { useSwipeNavigate } from '@/hooks/use-swipe-navigate';
  * Mobile only: `useIsMobile` gates it, so a trackpad's horizontal gestures on a
  * desktop browser never move the page.
  */
-export function useRouteSwipe(paths: readonly string[]): void {
+export function useRouteSwipe(ring: readonly string[]): void {
+  // A team member walks only the screens their roles open (`@/team/access`).
+  const pathAllowed = usePathAllowed(useVendorKind());
+  const paths = useMemo(() => ring.filter(pathAllowed), [ring, pathAllowed]);
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useIsMobile();

@@ -102,6 +102,7 @@ import type {
 } from '@/types/product.types';
 import { cn } from '@/lib/utils';
 import { Trans, useApiError, useTranslation, type TranslationKey } from '@/i18n';
+import { ACCESS, useAllows } from '@/team/access';
 import { useAgencyBlockerToast } from '@/components/products/useAgencyBlockerToast';
 
 const STATUS_OPTIONS: { value: string; labelKey: TranslationKey }[] = [
@@ -250,6 +251,8 @@ const PRODUCTS_VIEW_KEY = 'products-view-mode';
 
 export function Products() {
   const { t } = useTranslation();
+  // A team member with `catalog.read` only reads the catalog — no Add button.
+  const canCreate = useAllows()(ACCESS.productEdit);
   const apiError = useApiError();
   const showAgencyBlocker = useAgencyBlockerToast();
   const {
@@ -987,14 +990,14 @@ export function Products() {
           title={t('products.title')}
           description={t('products.subtitle')}
           onRefresh={refreshList}
-          actions={[
+          actions={canCreate ? [
             {
               id: 'add',
               icon: Plus,
               label: t('products.actions.addProduct'),
               onClick: () => legacyNavigate('product-upload'),
             },
-          ]}
+          ] : []}
           subheader={
             <div className="space-y-3">
               <SearchFilterBar
@@ -1246,10 +1249,12 @@ export function Products() {
             <p className="text-muted-foreground">{t('products.subtitle')}</p>
           </div>
         </div>
-        <Button onClick={() => legacyNavigate('product-upload')} className="gap-2">
-          <Plus className="w-4 h-4" />
-          {t('products.actions.addProduct')}
-        </Button>
+        {canCreate && (
+          <Button onClick={() => legacyNavigate('product-upload')} className="gap-2">
+            <Plus className="w-4 h-4" />
+            {t('products.actions.addProduct')}
+          </Button>
+        )}
       </div>
 
       {/* Search + Filters */}

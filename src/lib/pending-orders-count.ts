@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { api } from '@/services/api';
 import { subscribeNetworkRestored } from '@/platform/network';
 import { useIsProvider } from '@/hooks/use-vendor-kind';
+import { ACCESS, useAllows } from '@/team/access';
 
 /**
  * The Orders nav badge: how many orders are still `pending` — new, and waiting
@@ -84,9 +85,12 @@ export function usePendingOrdersCount(): number {
   // A service provider has no orders, and `/vendor/orders` answers them 403 —
   // so their badges never start the poll at all, and always read 0.
   const isProvider = useIsProvider();
+  // Nor does a team member who cannot read orders: `/vendor/orders` refuses them.
+  const readsOrders = useAllows()(ACCESS.orders);
+  const off = isProvider || !readsOrders;
   // Auto-refresh runs while at least one badge is on screen.
   useEffect(() => {
-    if (isProvider) return;
+    if (off) return;
     if (!stopAutoRefresh) stopAutoRefresh = startAutoRefresh();
     mounted++;
     return () => {
@@ -96,7 +100,7 @@ export function usePendingOrdersCount(): number {
         stopAutoRefresh = null;
       }
     };
-  }, [isProvider]);
+  }, [off]);
   const value = useSyncExternalStore(subscribe, () => count);
-  return isProvider ? 0 : value;
+  return off ? 0 : value;
 }

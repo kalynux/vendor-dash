@@ -1,4 +1,5 @@
 import { api } from './api';
+import { isStaffSessionFlag, OWNER_ONLY_PROFILE_FIELDS } from '@/team/staff-session';
 import type {
     CompletionStatus,
     OnboardingStatus,
@@ -79,7 +80,14 @@ export const onboardingService = {
      * Object/array fields are a full replace — send the complete desired value.
      */
     updateProfile(payload: VendorProfileUpdatePayload): Promise<VendorProfileUpdateResponse> {
-        return api.patch<VendorProfileUpdateResponse>('/vendor/profile', payload);
+        // A team member's session must never send the owner's fields: the
+        // server refuses the whole save for one of them (PROFILE_OWNER_ONLY).
+        // No screen a member sees sends them; this is the backstop.
+        const body: Record<string, unknown> = { ...payload };
+        if (isStaffSessionFlag()) {
+            for (const field of OWNER_ONLY_PROFILE_FIELDS) delete body[field];
+        }
+        return api.patch<VendorProfileUpdateResponse>('/vendor/profile', body);
     },
 
     /**

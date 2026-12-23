@@ -235,6 +235,11 @@ export const errors = {
             AUTH_EMAIL_TAKEN: 'Un compte existe déjà avec cette adresse. Connectez-vous pour accepter.',
             AUTH_PHONE_TAKEN: 'Un compte existe déjà avec ce numéro. Connectez-vous pour accepter.',
         },
+        teamSeat: {
+            AUTH_WORKSPACE_UNAVAILABLE: 'Ouvrez cette boutique pour y changer vos réglages.',
+            TEAM_MEMBER_NOT_FOUND: 'Vous ne faites plus partie de cette équipe.',
+            TEAM_MEMBER_STATUS_CONFLICT: 'Vous avez déjà quitté cette équipe.',
+        },
     },
 
     codes: {

@@ -18,6 +18,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useRouteSwipe } from '@/hooks/use-route-swipe';
+import { ACCESS, useAllows, usePathAllowed } from '@/team/access';
 // Both referenced only by the commented-out `currentDefault` panel below.
 // import { fileRefUrl } from '@/services/files.service';
 // import { formatAgencyLocality } from '@/lib/agencyAddress';
@@ -64,6 +65,10 @@ export function Agency() {
 
     // Before the redirect below — a hook cannot sit behind an early return.
     useRouteSwipe(TAB_RING);
+    // A team member: the default agency needs `delivery.manage`; the strip shows
+    // only the tabs their roles open (`@/team/access`).
+    const deliveryAccess = useAllows()(ACCESS.delivery);
+    const pathAllowed = usePathAllowed('seller');
 
     const { session, setDeliveryAgency } = useOnboarding();
     const roleEntity = session?.role_entity;
@@ -91,8 +96,8 @@ export function Agency() {
     }, []);
 
     useEffect(() => {
-        loadCurrent();
-    }, [loadCurrent, currentId, refreshKey]);
+        if (deliveryAccess) loadCurrent();
+    }, [loadCurrent, currentId, refreshKey, deliveryAccess]);
 
     const handleConnectionChange = useCallback(() => {
         setRefreshKey((k) => k + 1);
@@ -225,7 +230,7 @@ export function Agency() {
                     onRefresh={handleRefresh}
                     subheader={
                         <div className="flex gap-2">
-                            {VALID_TABS.map((value) => (
+                            {VALID_TABS.filter((value) => pathAllowed(`/dashboard/agency/${value}`)).map((value) => (
                                 <button
                                     key={value}
                                     type="button"
