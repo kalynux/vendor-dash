@@ -22,9 +22,14 @@ import { ApiError } from '@/types/api';
  *   seatSuspended       `AUTH_TEAM_MEMBER_SUSPENDED`, or the `suspended` hint at
  *                       sign-in — the owner paused this person's seat.
  *   seatRemoved         `AUTH_TEAM_MEMBER_REMOVED`.
- *   shopperAccount      `AUTH_WORKSPACE_UNAVAILABLE` + `other_app` — nothing to
- *                       open in this app. For a former team member with no seat
- *                       left, the server has just made them a customer (O-24).
+ *   shopperAccount      `AUTH_WORKSPACE_UNAVAILABLE` + `customer_only` (since
+ *                       2026-12-23) — the person's only account is a shopper
+ *                       one: a former team member with no seat left (O-24), or
+ *                       an ordinary shopper. Never say "now": both read it.
+ *   otherApp            `AUTH_WORKSPACE_UNAVAILABLE` + `other_app` — the
+ *                       person's workspaces are in another Wi-Mall app (the
+ *                       agency dashboard or the agent app). Also any sign-in
+ *                       hint this build does not know yet.
  *   noWorkspace         `AUTH_WORKSPACE_UNAVAILABLE` + `no_workspace`.
  */
 export type SignedOutNotice =
@@ -34,6 +39,7 @@ export type SignedOutNotice =
   | 'seatSuspended'
   | 'seatRemoved'
   | 'shopperAccount'
+  | 'otherApp'
   | 'noWorkspace';
 
 const NOTICES: ReadonlySet<SignedOutNotice> = new Set<SignedOutNotice>([
@@ -43,8 +49,16 @@ const NOTICES: ReadonlySet<SignedOutNotice> = new Set<SignedOutNotice>([
   'seatSuspended',
   'seatRemoved',
   'shopperAccount',
+  'otherApp',
   'noWorkspace',
 ]);
+
+/**
+ * `AUTH_WORKSPACE_UNAVAILABLE` hints that refuse ONE request from a session
+ * that is fine — never a reason to be on the sign-in screen, so never mistaken
+ * for an unknown sign-in hint (see api.ts `isTerminal403`).
+ */
+const REQUEST_ONLY_HINTS: ReadonlySet<string> = new Set(['team_workspace_required', 'own_workspace_required']);
 
 export interface SignedOutState {
   notice?: SignedOutNotice;
@@ -79,12 +93,16 @@ export function noticeForCode(code: string | null | undefined, hint?: string | n
           return 'businessUnavailable';
         case 'suspended':
           return 'seatSuspended';
-        case 'other_app':
+        case 'customer_only':
           return 'shopperAccount';
+        case 'other_app':
+          return 'otherApp';
         case 'no_workspace':
           return 'noWorkspace';
         default:
-          return null;
+          // A hint added after this build shipped reads like `other_app`
+          // (backend contract, 2026-12-23). No hint at all is an ordinary error.
+          return hint && !REQUEST_ONLY_HINTS.has(hint) ? 'otherApp' : null;
       }
     default:
       return null;

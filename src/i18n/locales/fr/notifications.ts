@@ -40,6 +40,7 @@ export const notifications = {
         stockRequest: 'Répondre à la demande',
         product: 'Voir le produit',
         account: 'Examiner la demande',
+        team: 'Voir l’équipe',
     },
 
     empty: {

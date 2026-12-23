@@ -157,7 +157,15 @@ export type NotificationType =
   | 'listing.rejected'
   | 'listing.suspended'
   | 'listing.resumed'
-  | 'listing.video_unavailable';
+  | 'listing.video_unavailable'
+  // Team accounts, 2026-11-29. One location of a mixed order cannot send its
+  // part. `aggregateType` is `order`, the link `orders/{orderId}`.
+  | 'order.part_cannot_fulfil'
+  // Team accounts, 2026-12-23. Owner only, never copied to staff, no
+  // preference mutes them. `aggregateType` is `team`, `aggregateId` the
+  // team-member row, the link `team`.
+  | 'team.invitation_accepted'
+  | 'team.invitation_declined';
 
 /** Entity kind a notification points at, for deep-linking. */
 export type NotificationAggregateType =
@@ -174,7 +182,9 @@ export type NotificationAggregateType =
   | 'stock_request'
   | 'product'
   /** `account.closure_requested` — `aggregateId` is the closure request id. */
-  | 'account';
+  | 'account'
+  /** `team.invitation_*` — the owner's team. `aggregateId` is the team-member row. */
+  | 'team';
 
 /** Channels a notification was actually delivered on. */
 export type DeliveredVia = 'in-app' | 'push' | 'telegram' | 'email' | 'whatsapp';

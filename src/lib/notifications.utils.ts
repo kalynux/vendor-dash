@@ -23,6 +23,9 @@ import {
   Store,
   Megaphone,
   VideoOff,
+  UserCheck,
+  UserX,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import type {
@@ -94,9 +97,31 @@ export function notificationRoute(
       // `account.closure_requested`. One open request per shop, so the id is
       // not needed: the screen reads it from `GET /me/closure-request`.
       return '/dashboard/account/closure';
+    case 'team':
+      return TEAM_ROUTE ?? '/dashboard/notifications';
     default:
       return '/dashboard/notifications';
   }
+}
+
+/**
+ * The owner's Team screen — where the `team` label and the `team` aggregate
+ * should land (api-doc/notifications/deep-links.md). This app has no Team
+ * screen yet, so it is `null`: the two invitation notices read as plain
+ * messages with no button, and their email / push link opens the inbox. Set it
+ * when the screen exists and both start linking there.
+ */
+const TEAM_ROUTE: string | null = null;
+
+/**
+ * Whether a notification has a screen of its own to open. The inbox draws no
+ * button, and the row is not clickable, without one.
+ */
+export function notificationHasScreen(
+  n: Pick<VendorNotification, 'aggregateType'>,
+): boolean {
+  if (!n.aggregateType || !(n.aggregateType in AGGREGATE_ACTION_LABEL)) return false;
+  return n.aggregateType !== 'team' || TEAM_ROUTE !== null;
 }
 
 /**
@@ -155,6 +180,9 @@ export function routeFromNotificationPath(path: string): string | null {
       // The one label with two fixed segments before its id. Owner only: the
       // page sends a team member home, and staff never receive the push.
       return tail === 'alerts' ? assistantAlertRoute(third) : null;
+    case 'team':
+      // `team.invitation_accepted` / `_declined` — see TEAM_ROUTE.
+      return TEAM_ROUTE ?? '/dashboard/notifications';
     case 'settings':
       // Only `settings/storage` exists in the vocabulary. The media-storage quota
       // is rendered on Account → Billing, not under Settings — see
@@ -178,6 +206,7 @@ const AGGREGATE_ACTION_LABEL: Record<NotificationAggregateType, TranslationKey> 
   stock_request: 'notifications.actionLabels.stockRequest',
   product: 'notifications.actionLabels.product',
   account: 'notifications.actionLabels.account',
+  team: 'notifications.actionLabels.team',
 };
 
 /**
@@ -194,10 +223,11 @@ export function notificationActionLabel(
   n: Pick<VendorNotification, 'aggregateType'>,
   t: (key: TranslationKey) => string,
 ): string {
+  // `??`: an aggregate added on the server after this build shipped must not
+  // read as a raw key.
   return t(
-    n.aggregateType
-      ? AGGREGATE_ACTION_LABEL[n.aggregateType]
-      : 'notifications.actionLabels.default',
+    (n.aggregateType ? AGGREGATE_ACTION_LABEL[n.aggregateType] : undefined)
+      ?? 'notifications.actionLabels.default',
   );
 }
 
@@ -271,6 +301,11 @@ const TYPE_VISUALS: Record<NotificationType, Visual> = {
   'listing.suspended': { Icon: Ban, iconWrap: 'bg-red-100 text-red-600', dot: 'bg-red-500' },
   'listing.resumed': { Icon: Megaphone, iconWrap: 'bg-green-100 text-green-600', dot: 'bg-green-500' },
   'listing.video_unavailable': { Icon: VideoOff, iconWrap: 'bg-amber-100 text-amber-600', dot: 'bg-amber-500' },
+  // Orange: the rest of the order needs another plan for that part.
+  'order.part_cannot_fulfil': { Icon: PackageX, iconWrap: 'bg-orange-100 text-orange-600', dot: 'bg-orange-500' },
+  // News about the team; nothing to answer.
+  'team.invitation_accepted': { Icon: UserCheck, iconWrap: 'bg-green-100 text-green-600', dot: 'bg-green-500' },
+  'team.invitation_declined': { Icon: UserX, iconWrap: 'bg-gray-100 text-gray-600', dot: 'bg-gray-500' },
 };
 
 const AGGREGATE_FALLBACK: Record<NotificationAggregateType, Visual> = {
@@ -285,6 +320,7 @@ const AGGREGATE_FALLBACK: Record<NotificationAggregateType, Visual> = {
   stock_request: { Icon: PackageSearch, iconWrap: 'bg-amber-100 text-amber-600', dot: 'bg-amber-500' },
   product: { Icon: Package, iconWrap: 'bg-blue-100 text-blue-600', dot: 'bg-blue-500' },
   account: { Icon: Store, iconWrap: 'bg-red-100 text-red-600', dot: 'bg-red-500' },
+  team: { Icon: Users, iconWrap: 'bg-indigo-100 text-indigo-600', dot: 'bg-indigo-500' },
 };
 
 const DEFAULT_VISUAL: Visual = { Icon: Bell, iconWrap: 'bg-gray-100 text-gray-600', dot: 'bg-gray-500' };

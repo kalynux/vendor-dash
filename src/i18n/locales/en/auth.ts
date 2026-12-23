@@ -209,9 +209,9 @@ export const auth = {
         seatSuspended: 'The owner has paused your access to this shop.',
         seatRemoved: 'You are no longer on this shop’s team.',
         otherWorkspacesHint: 'Your other shops still work. Sign in again to choose one.',
-        shopperAccount: 'Your account is now a shopper account on Wi-Mall',
-        shopperAccountHint:
-            'Sign in on the Wi-Mall website to shop. If you work for a delivery agency, the website takes you there.',
+        shopperAccount: 'This is a shopper account. To shop, use the Wi-Mall website.',
+        otherApp: 'Your workspaces are in another Wi-Mall app.',
+        otherAppHint: 'Sign in with the agency dashboard or the Wi-Mall agent app.',
         goToStorefront: 'Go to Wi-Mall',
         noWorkspace: 'There is no shop on this account yet.',
     },

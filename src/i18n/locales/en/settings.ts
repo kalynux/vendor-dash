@@ -131,6 +131,8 @@ export const settings = {
 
         saved: 'Storefront updated',
         conflictReload: 'Storefront was updated elsewhere. Refreshed — please re-apply your changes.',
+        /** A team member without the right to edit the shop sees the page with no controls. */
+        readOnly: 'You can see the shop’s details, but your role does not let you change them. Ask the owner if something needs updating.',
         conflictRetry: 'Storefront was updated elsewhere. Please try again.',
         copyUrlFailed: 'Could not copy the URL',
     },

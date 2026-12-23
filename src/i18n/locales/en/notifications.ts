@@ -47,6 +47,7 @@ export const notifications = {
         stockRequest: 'Answer request',
         product: 'View product',
         account: 'Review request',
+        team: 'View team',
     },
 
     empty: {

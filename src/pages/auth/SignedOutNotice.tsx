@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import {
+  AppWindow,
   Ban,
   Building2,
   ExternalLink,
@@ -26,7 +27,8 @@ const COPY: Record<SignedOutNotice, { icon: LucideIcon; text: TranslationKey; hi
   },
   seatSuspended: { icon: PauseCircle, text: 'auth.notice.seatSuspended', hint: 'auth.notice.otherWorkspacesHint' },
   seatRemoved: { icon: UserMinus, text: 'auth.notice.seatRemoved', hint: 'auth.notice.otherWorkspacesHint' },
-  shopperAccount: { icon: ShoppingBag, text: 'auth.notice.shopperAccount', hint: 'auth.notice.shopperAccountHint' },
+  shopperAccount: { icon: ShoppingBag, text: 'auth.notice.shopperAccount' },
+  otherApp: { icon: AppWindow, text: 'auth.notice.otherApp', hint: 'auth.notice.otherAppHint' },
   noWorkspace: { icon: Store, text: 'auth.notice.noWorkspace' },
 };
 
@@ -38,9 +40,9 @@ const COPY: Record<SignedOutNotice, { icon: LucideIcon; text: TranslationKey; hi
  * `notice` itself for a refusal it just received, so the words are the same
  * whichever way the person arrived. Renders nothing without a notice.
  *
- * `shopperAccount` carries the one link: the storefront, where a former team
- * member now signs in as a customer — and where anyone whose workspaces are in
- * another app is handed on to it.
+ * `shopperAccount` carries the one link: the storefront, where a shopper
+ * account belongs. `otherApp` names the other apps but links to none — the
+ * server sends no address for them with this answer.
  */
 export function SignedOutNoticeBanner({ notice: override }: { notice?: SignedOutNotice | null }) {
   const { t } = useTranslation();

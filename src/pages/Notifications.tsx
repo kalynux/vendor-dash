@@ -22,7 +22,13 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { MobilePageHeader } from '@/components/layout/MobilePageHeader';
 import { RefreshButton } from '@/components/common/RefreshButton';
 import { cn } from '@/lib/utils';
-import { notificationRoute, notificationVisual, notificationTimeAgo, notificationActionLabel } from '@/lib/notifications.utils';
+import {
+  notificationRoute,
+  notificationVisual,
+  notificationTimeAgo,
+  notificationActionLabel,
+  notificationHasScreen,
+} from '@/lib/notifications.utils';
 import { PushPermissionBanner } from '@/components/notifications/PushPermissionBanner';
 import type { VendorNotification } from '@/types/notifications.types';
 import { useFormatters, useTranslation, type TranslationKey } from '@/i18n';
@@ -140,7 +146,7 @@ export function Notifications() {
     const { Icon, iconWrap } = notificationVisual(notification);
     // Clicking the notification opens the entity that triggered it (and marks it
     // read). Notifications with no associated screen aren't clickable.
-    const hasTarget = Boolean(notification.aggregateType);
+    const hasTarget = notificationHasScreen(notification);
     const actionLabel = notificationActionLabel(notification, t);
 
     return (

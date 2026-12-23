@@ -59,17 +59,27 @@ export function Header() {
   // A provider has no orders, products, customers or store to search or open,
   // so the search box, the "My store" link and the seller's "+" items go.
   const isProvider = kind === 'provider';
-  const { canUseFileLibrary } = useTeamContext();
+  const { canUseFileLibrary, isOwner } = useTeamContext();
   const quickActions = quickActionsFor(kind, { fileLibrary: canUseFileLibrary });
 
-  // This is the *user* menu (it links to Profile), so it leads with the vendor's
-  // personal identity — `avatar` + `display_name`, both still on the profile. The
-  // business logo/name moved to the Store, which the Sidebar renders; they're the
-  // fallback here so the menu never goes blank on an account with no avatar set.
-  const storeName = roleEntity?.display_name
-    || (isProvider ? t('nav.header.provider') : store?.name || t('nav.sidebar.defaultStoreName'));
-  const storeLogo = roleEntity?.avatar?.url || (isProvider ? null : store?.logo?.url) || null;
-  const storeEmail = roleEntity?.email ?? '';
+  // This is the *user* menu (it links to Profile), so for an owner it leads with
+  // their personal identity — `avatar` + `display_name`, both still on the
+  // profile. The business logo/name moved to the Store, which the Sidebar
+  // renders; they're the fallback here so the menu never goes blank on an
+  // account with no avatar set.
+  //
+  // A team member's `role_entity` is the BUSINESS, so its name, picture and
+  // email are the owner's. Theirs is the shop's name and logo from
+  // `GET /vendor/store`, which every member may read since 2026-12-23.
+  const leadWithStore = !isOwner && !isProvider;
+  const storeName = leadWithStore
+    ? store?.name || t('nav.sidebar.defaultStoreName')
+    : roleEntity?.display_name
+      || (isProvider ? t('nav.header.provider') : store?.name || t('nav.sidebar.defaultStoreName'));
+  const storeLogo = leadWithStore
+    ? store?.logo?.url || null
+    : roleEntity?.avatar?.url || (isProvider ? null : store?.logo?.url) || null;
+  const storeEmail = leadWithStore ? '' : roleEntity?.email ?? '';
 
   const toggleSearch = () => setIsSearchOpen((v) => !v);
 

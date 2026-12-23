@@ -30,6 +30,7 @@ import type { StoreUpdatePayload, VendorStore } from '@/types/store.types';
 import { storePath, storefrontUrl } from '@/lib/storefront/urls';
 import { copyText } from '@/platform/clipboard';
 import { useOpenPreview } from '@/components/preview';
+import { useTeamContext } from '@/team/team-context';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -158,6 +159,10 @@ export function StorefrontSettings() {
   const fmt = useFormatters();
   const openPreview = useOpenPreview();
   const { store, isLoading, fetchStore, applyStore } = useStoreStore();
+  // Every team member may READ the shop page (2026-12-23); changing it, or
+  // closing the shop for a holiday, needs `store.edit` — without it the page is
+  // shown with no edit controls. Always true for the owner.
+  const canEdit = useTeamContext().can('store.edit');
 
   const [form, setForm] = useState<FormState | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -319,6 +324,7 @@ export function StorefrontSettings() {
                 className="h-full w-full object-cover"
               />
               {/* Change / remove controls — shown only once a banner is set */}
+              {canEdit && (
               <div className="absolute right-3 top-3 flex items-center gap-2">
                 <Button
                   type="button"
@@ -341,7 +347,10 @@ export function StorefrontSettings() {
                   <X className="w-3.5 h-3.5" />
                 </Button>
               </div>
+              )}
             </>
+          ) : !canEdit ? (
+            <div className="h-full w-full bg-gradient-to-br from-primary/5 via-muted to-muted" />
           ) : (
             // No banner yet — the whole area is a click target to add one.
             <button
@@ -370,6 +379,8 @@ export function StorefrontSettings() {
                       className="h-full w-full object-cover"
                     />
                   </div>
+                  {canEdit && (
+                  <>
                   <button
                     type="button"
                     aria-label={t('settings.storefront.changeLogo')}
@@ -386,7 +397,13 @@ export function StorefrontSettings() {
                   >
                     <X className="w-3 h-3" />
                   </button>
+                  </>
+                  )}
                 </>
+              ) : !canEdit ? (
+                <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border-4 border-card bg-muted shadow-md sm:h-24 sm:w-24">
+                  <StoreIcon className="w-8 h-8 text-muted-foreground" />
+                </div>
               ) : (
                 // No logo yet — the whole box is a click target to add one.
                 <button
@@ -454,6 +471,10 @@ export function StorefrontSettings() {
           </div>
         </div>
 
+      {!canEdit && (
+        <p className="text-sm text-muted-foreground">{t('settings.storefront.readOnly')}</p>
+      )}
+
       {(errorKey || error) && (
         <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
           {errorKey ? t(errorKey) : error}
@@ -470,6 +491,7 @@ export function StorefrontSettings() {
             info={t('settings.storefront.identity.info')}
             contentClassName="space-y-5"
           >
+            <fieldset disabled={!canEdit} className="min-w-0 space-y-5">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="store-name">{t('settings.storefront.identity.name')}</Label>
@@ -508,6 +530,7 @@ export function StorefrontSettings() {
                   className="resize-y"
                 />
               </div>
+            </fieldset>
           </SettingsSection>
 
           {/* Support contacts */}
@@ -515,6 +538,7 @@ export function StorefrontSettings() {
             title={t('settings.storefront.support.title')}
             info={t('settings.storefront.support.info')}
           >
+            <fieldset disabled={!canEdit} className="min-w-0">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2">
                   <Label htmlFor="store-email">{t('settings.storefront.support.email')}</Label>
@@ -547,6 +571,7 @@ export function StorefrontSettings() {
                   />
                 </div>
               </div>
+            </fieldset>
           </SettingsSection>
 
         </SettingsSections>
@@ -567,6 +592,7 @@ export function StorefrontSettings() {
                     </p>
                   </div>
                 </div>
+                {canEdit && (
                 <div className="flex shrink-0 items-center gap-2">
                   {togglingVacation && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
                   <Switch
@@ -576,6 +602,7 @@ export function StorefrontSettings() {
                     aria-label={t('settings.storefront.status.toggleLabel')}
                   />
                 </div>
+                )}
               </div>
           </SettingsSection>
 
@@ -605,14 +632,14 @@ export function StorefrontSettings() {
       </div>
 
       <UnsavedChangesBar
-        visible={dirty || saving}
+        visible={canEdit && (dirty || saving)}
         saving={saving}
         onDiscard={handleDiscard}
         onSave={handleSave}
       />
 
       <MediaPicker
-        open={picker !== null}
+        open={canEdit && picker !== null}
         onClose={() => setPicker(null)}
         onSelect={onPickImage}
         multiple={false}

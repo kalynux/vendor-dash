@@ -127,6 +127,7 @@ export const settings = {
 
         saved: 'Boutique mise à jour',
         conflictReload: 'La boutique a été modifiée ailleurs. Données actualisées — veuillez réappliquer vos changements.',
+        readOnly: 'Vous pouvez voir les informations de la boutique, mais votre rôle ne vous permet pas de les modifier. Demandez au propriétaire si quelque chose doit changer.',
         conflictRetry: 'La boutique a été modifiée ailleurs. Veuillez réessayer.',
         copyUrlFailed: 'Impossible de copier l’URL',
     },

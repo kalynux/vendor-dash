@@ -9,6 +9,7 @@ import {
 import { useApiError, useTranslation } from '@/i18n';
 import { useOnboarding } from '@/onboarding/store/onboarding.store';
 import { useOpenHandoff } from '@/pages/auth/useWorkspaceOutcome';
+import { useStoreStore } from '@/store';
 import { useTeamContext } from '@/team/team-context';
 import type { Workspace } from '@/types/workspace.types';
 import { workspaceName, workspaceSubtitle } from './workspace-labels';
@@ -30,6 +31,7 @@ export function WorkspaceMenuItems() {
   const openHandoff = useOpenHandoff();
   const { workspaces } = useTeamContext();
   const { switchWorkspace } = useOnboarding();
+  const { store } = useStoreStore();
   const [busyId, setBusyId] = useState<string | null>(null);
 
   if (!workspaces || workspaces.length < 2) return null;
@@ -64,7 +66,11 @@ export function WorkspaceMenuItems() {
           className="items-start gap-2"
         >
           <span className="min-w-0 flex-1">
-            <span className="block truncate">{workspaceName(workspace, t)}</span>
+            {/* The open shop's name comes from its shop page, which is fresher
+                than the list's copy (renamed a minute ago, say). */}
+            <span className="block truncate">
+              {(workspace.current && store?.name?.trim()) || workspaceName(workspace, t)}
+            </span>
             <span
               className={
                 workspace.available
