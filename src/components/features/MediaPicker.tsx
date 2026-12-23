@@ -69,6 +69,7 @@ import {
   fileDisplayState,
   kindFromMime,
 } from '@/services/files.service';
+import { isFileLibraryForbidden, useTeamContext } from '@/team/team-context';
 import type {
   ApiFile,
   FileKind,
@@ -255,6 +256,15 @@ export function MediaPicker({
   const apiError = useApiError();
   const isMobile = useIsMobile();
 
+  // Owner decision O-25: a team member without an editor key may upload but
+  // not browse the library. Then the picker is an upload button and nothing
+  // else, and what they upload is attached straight away — a ticket photo, a
+  // product picture, a logo all keep working. `libraryForbidden` catches the
+  // server saying so before the team context did (roles changed meanwhile).
+  const { canUseFileLibrary } = useTeamContext();
+  const [libraryForbidden, setLibraryForbidden] = useState(false);
+  const libraryOpen = canUseFileLibrary && !libraryForbidden;
+
   const alreadySelected = useMemo(
     () => new Set(alreadySelectedIds),
     [alreadySelectedIds],
@@ -308,6 +318,7 @@ export function MediaPicker({
   // The newest request wins: a slow earlier reply must not land on top of it.
   const requestSeq = useRef(0);
   const fetchFiles = useCallback(async () => {
+    if (!libraryOpen) return;
     const seq = ++requestSeq.current;
     setIsLoading(true);
     try {
@@ -317,11 +328,13 @@ export function MediaPicker({
       setPagination(res.pagination);
     } catch (err) {
       if (seq !== requestSeq.current) return;
-      apiError.toast(err, { fallbackKey: 'media.errors.loadFailed' });
+      // Not an error to show: the picker turns into its upload-only form.
+      if (isFileLibraryForbidden(err)) setLibraryForbidden(true);
+      else apiError.toast(err, { fallbackKey: 'media.errors.loadFailed' });
     } finally {
       if (seq === requestSeq.current) setIsLoading(false);
     }
-  }, [query, apiError]);
+  }, [query, apiError, libraryOpen]);
 
   // Reset everything when the picker opens. The type filter is *seeded* from the
   // accepted kinds (a single accepted kind pre-selects it) but stays changeable so
@@ -341,7 +354,7 @@ export function MediaPicker({
       // Last opening's files must not show under this opening's filters.
       setFiles([]);
       setPagination(null);
-      setIsLoading(true);
+      setIsLoading(libraryOpen);
       resetPendingRef.current = true;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -385,7 +398,21 @@ export function MediaPicker({
       setUploading(true);
       setUploadPercent(0);
       try {
-        await uploadMediaWithProgress(arr, setUploadPercent);
+        const uploaded = await uploadMediaWithProgress(arr, setUploadPercent);
+        if (!libraryOpen) {
+          // No library to pick from afterwards, so the upload IS the choice.
+          // Only the kinds this slot takes, and no more than it holds.
+          const fitting = uploaded.filter((file) => acceptedTypes.includes(kindFromMime(file.mimeType)));
+          const limit = multiple ? (maxFiles ?? fitting.length) : 1;
+          const chosen = fitting.slice(0, limit);
+          if (chosen.length === 0) {
+            toast.error(t('media.picker.uploadOnlyWrongKind', { allowed: describeAccepted(acceptedTypes, t) }));
+            return;
+          }
+          onSelect(chosen);
+          onClose();
+          return;
+        }
         toast.success(t('media.library.uploaded', { count: arr.length }));
         if (page !== 1) setPage(1);
         else await fetchFiles();
@@ -397,7 +424,7 @@ export function MediaPicker({
         if (fileInputRef.current) fileInputRef.current.value = '';
       }
     },
-    [page, fetchFiles, t],
+    [page, fetchFiles, t, libraryOpen, acceptedTypes, multiple, maxFiles, onSelect, onClose],
   );
 
   const onDrop = (e: React.DragEvent) => {
@@ -467,12 +494,22 @@ export function MediaPicker({
 
   // ─── Pieces ──────────────────────────────────────────────────────────────────
 
-  const toolbar = (
-    <div className="border-b px-4 py-3 sm:px-6">
+  // With the library, uploads land in it and the vendor picks from there, so
+  // any number up to the per-upload ceiling. Without it the upload is the
+  // choice, so a one-file slot asks for one file — nothing uploads unused.
+  const uploadMany = libraryOpen || multiple;
+  const uploadLimit = libraryOpen
+    ? MAX_FILES_PER_UPLOAD
+    : multiple
+      ? Math.min(maxFiles ?? MAX_FILES_PER_UPLOAD, MAX_FILES_PER_UPLOAD)
+      : 1;
+
+  const uploadInputs = (
+    <>
       <input
         ref={fileInputRef}
         type="file"
-        multiple
+        multiple={uploadMany}
         // Points the phone at its gallery when only images are taken.
         accept={acceptForKinds(acceptedTypes)}
         className="hidden"
@@ -483,13 +520,19 @@ export function MediaPicker({
         onOpenChange={setSourceOpen}
         onPicked={handleUpload}
         onBrowseFiles={() => fileInputRef.current?.click()}
-        multiple
+        multiple={uploadMany}
         // The same ceiling `validateMediaSelection` enforces, applied at the
         // point of selection so the vendor is stopped by the picker rather than
         // by an error after choosing twelve photos.
-        limit={MAX_FILES_PER_UPLOAD}
+        limit={uploadLimit}
         allowVideo
       />
+    </>
+  );
+
+  const toolbar = (
+    <div className="border-b px-4 py-3 sm:px-6">
+      {uploadInputs}
       <SearchFilterBar
         value={searchInput}
         onChange={setSearchInput}
@@ -631,7 +674,19 @@ export function MediaPicker({
         </div>
       )}
 
-      {toolbar}
+      {libraryOpen ? toolbar : uploadInputs}
+
+      {!libraryOpen && (
+        // Upload-only (O-25): no list to browse, one plain way in. The same
+        // drag-and-drop works on this whole area on a desktop.
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+          <Button onClick={requestUpload} disabled={uploading} className="h-11 gap-2 px-6">
+            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            {t('common.actions.upload')}
+          </Button>
+          <p className="max-w-xs text-sm text-muted-foreground">{t('media.picker.uploadOnlyHint')}</p>
+        </div>
+      )}
 
       {/* Out-of-type selection error — inline, contextual, auto-clears on a valid pick */}
       {selectError && (
@@ -650,6 +705,7 @@ export function MediaPicker({
       )}
 
       {/* Content */}
+      {libraryOpen && (
       <div
         className={cn(
           'flex-1 overflow-auto overscroll-contain p-4 transition-opacity sm:p-6',
@@ -745,6 +801,7 @@ export function MediaPicker({
           </div>
         )}
       </div>
+      )}
 
       {/* Drag overlay */}
       {dragActive && (
@@ -768,18 +825,21 @@ export function MediaPicker({
       <Button variant={isMobile ? 'ghost' : 'outline'} onClick={onClose} className="max-md:h-11">
         {t('common.actions.cancel')}
       </Button>
-      <Button onClick={handleConfirm} disabled={selectedCount === 0} className="max-md:h-11 max-md:flex-1">
-        {selectedCount > 0
-          ? t('media.picker.selectCount', { count: selectedCount })
-          : t('common.actions.select')}
-      </Button>
+      {/* Upload-only attaches on upload; there is nothing to confirm. */}
+      {libraryOpen && (
+        <Button onClick={handleConfirm} disabled={selectedCount === 0} className="max-md:h-11 max-md:flex-1">
+          {selectedCount > 0
+            ? t('media.picker.selectCount', { count: selectedCount })
+            : t('common.actions.select')}
+        </Button>
+      )}
     </div>
   );
 
   const titleNode = (
     <div className="flex items-center justify-between">
-      <span>{t('media.picker.selectMedia')}</span>
-      {multiple && (
+      <span>{t(libraryOpen ? 'media.picker.selectMedia' : 'media.picker.uploadOnlyTitle')}</span>
+      {multiple && libraryOpen && (
         <span className="text-sm font-normal text-muted-foreground">
           {maxFiles
             ? t('media.picker.selectedOfMax', { count: selectedCount, max: maxFiles })
@@ -808,7 +868,10 @@ export function MediaPicker({
         <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
           <SheetContent
             side="bottom"
-            className="flex h-[92dvh] flex-col gap-0 rounded-t-2xl p-0 pb-[env(safe-area-inset-bottom)] [&>button]:hidden"
+            className={cn(
+              'flex flex-col gap-0 rounded-t-2xl p-0 pb-[env(safe-area-inset-bottom)] [&>button]:hidden',
+              libraryOpen ? 'h-[92dvh]' : 'max-h-[92dvh]',
+            )}
           >
             <SheetHeader className="border-b px-4 pb-3 pt-4 text-left">
               <SheetTitle>{titleNode}</SheetTitle>
@@ -819,7 +882,12 @@ export function MediaPicker({
         </Sheet>
       ) : (
         <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-          <DialogContent className="flex max-h-[90dvh] max-w-5xl flex-col gap-0 overflow-hidden p-0">
+          <DialogContent
+            className={cn(
+              'flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0',
+              libraryOpen ? 'max-w-5xl' : 'max-w-md',
+            )}
+          >
             <DialogHeader className="border-b px-6 pb-4 pt-6">
               <DialogTitle>{titleNode}</DialogTitle>
             </DialogHeader>

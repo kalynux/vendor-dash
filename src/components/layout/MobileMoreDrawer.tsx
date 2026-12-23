@@ -13,9 +13,11 @@ import {
   navFor, PROVIDER_TAB_PATHS, type NavItem, type NavChild, type NavBadge,
 } from '@/config/navigation';
 import { useVendorKind } from '@/hooks/use-vendor-kind';
+import { useTeamContext } from '@/team/team-context';
 import { cn } from '@/lib/utils';
 import { useKycNeedsAttention } from '@/hooks/use-kyc-attention';
 import { usePendingOrdersCount } from '@/lib/pending-orders-count';
+import { useAssistantAlertsCount, useAssistantAlertsInMenu } from '@/lib/assistant-alerts';
 import { useTranslation } from '@/i18n';
 
 // Items already present in the bottom tab bar — hidden from "More".
@@ -127,6 +129,8 @@ export function MobileMoreDrawer({ open, onOpenChange }: MobileMoreDrawerProps) 
   const { unreadCount } = useNotificationStore();
   const kycNeedsAttention = useKycNeedsAttention();
   const pendingOrders = usePendingOrdersCount();
+  const assistantAlerts = useAssistantAlertsCount();
+  const showAssistantAlerts = useAssistantAlertsInMenu();
 
   const handlers: NavHandlers = {
     go: (path) => {
@@ -136,6 +140,7 @@ export function MobileMoreDrawer({ open, onOpenChange }: MobileMoreDrawerProps) 
     badgeCount: (badge) => {
       if (badge === 'notifications') return unreadCount;
       if (badge === 'orders') return pendingOrders;
+      if (badge === 'assistant') return assistantAlerts;
       // Not a count — 1 means "a rejected identity submission is waiting".
       if (badge === 'verification') return kycNeedsAttention ? 1 : 0;
       return 0;
@@ -143,7 +148,8 @@ export function MobileMoreDrawer({ open, onOpenChange }: MobileMoreDrawerProps) 
   };
 
   const kind = useVendorKind();
-  const nav = navFor(kind);
+  const { canUseFileLibrary } = useTeamContext();
+  const nav = navFor(kind, { fileLibrary: canUseFileLibrary, assistantAlerts: showAssistantAlerts });
   const onBar = kind === 'provider' ? PROVIDER_BAR_PATHS : TAB_BAR_PATHS;
   // Primary items not already in the bottom tab bar.
   const primaryItems = nav.primary.filter((item) => !onBar.has(item.path));

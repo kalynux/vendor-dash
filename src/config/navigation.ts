@@ -35,6 +35,7 @@ import {
   Megaphone,
   Inbox,
   Coins,
+  BotMessageSquare,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -66,7 +67,7 @@ import type { VendorKind } from '@/lib/vendorKind';
  * identically, and a second decoration system for one item is not worth its
  * weight.
  */
-export type NavBadge = 'orders' | 'notifications' | 'verification';
+export type NavBadge = 'orders' | 'notifications' | 'verification' | 'assistant';
 
 export interface NavChild {
   id: string;
@@ -88,6 +89,19 @@ export interface NavItem {
   disabled?: boolean;
   children?: NavChild[];
 }
+
+/**
+ * The WhatsApp assistant's alerts (Vendor Tools). OWNER ONLY: they carry the
+ * owner's group messages, so `navFor` drops this item for a team member.
+ * Both vendor kinds have it — the server opens the route to both.
+ */
+const ASSISTANT_NAV_ITEM: NavItem = {
+  id: 'assistant',
+  labelKey: 'nav.items.assistantAlerts',
+  path: '/dashboard/assistant',
+  icon: BotMessageSquare,
+  badge: 'assistant',
+};
 
 // ─── Top group (scrolls) ──────────────────────────────────────────────────────
 
@@ -128,6 +142,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { id: 'transactions', labelKey: 'nav.items.transactions', path: '/dashboard/transactions', icon: Receipt },
   { id: 'analytics', labelKey: 'nav.items.analytics', path: '/dashboard/analytics', icon: BarChart3 },
   { id: 'notifications', labelKey: 'nav.items.notifications', path: '/dashboard/notifications', icon: Bell, badge: 'notifications' },
+  ASSISTANT_NAV_ITEM,
   { id: 'tickets', labelKey: 'nav.items.tickets', path: '/dashboard/tickets', icon: Ticket },
   {
     id: 'agency',
@@ -198,6 +213,7 @@ export const PROVIDER_PRIMARY_NAV: NavItem[] = [
   { id: 'transactions', labelKey: 'nav.items.creditHistory', path: '/dashboard/transactions', icon: Receipt },
   { id: 'media', labelKey: 'nav.items.photos', path: '/dashboard/media', icon: ImageIcon },
   { id: 'notifications', labelKey: 'nav.items.notifications', path: '/dashboard/notifications', icon: Bell, badge: 'notifications' },
+  ASSISTANT_NAV_ITEM,
   { id: 'tickets', labelKey: 'nav.items.tickets', path: '/dashboard/tickets', icon: Ticket },
 ];
 
@@ -227,10 +243,21 @@ export const PROVIDER_FOOTER_NAV: NavItem[] = [
 ];
 
 /** The two menus for a vendor kind. Sellers get exactly what they had before. */
-export function navFor(kind: VendorKind): { primary: NavItem[]; footer: NavItem[] } {
-  return kind === 'provider'
+export function navFor(
+  kind: VendorKind,
+  { fileLibrary = true, assistantAlerts = true }: { fileLibrary?: boolean; assistantAlerts?: boolean } = {},
+): { primary: NavItem[]; footer: NavItem[] } {
+  const nav = kind === 'provider'
     ? { primary: PROVIDER_PRIMARY_NAV, footer: PROVIDER_FOOTER_NAV }
     : { primary: PRIMARY_NAV, footer: FOOTER_NAV };
+  if (fileLibrary && assistantAlerts) return nav;
+  const hidden = new Set<string>();
+  // A team member without an editor key (O-25): no media library. They still
+  // upload wherever their work needs it — that happens inside the forms.
+  if (!fileLibrary) hidden.add('media');
+  // A team member: the assistant alerts are the owner's.
+  if (!assistantAlerts) hidden.add('assistant');
+  return { primary: nav.primary.filter((item) => !hidden.has(item.id)), footer: nav.footer };
 }
 
 /**
@@ -254,6 +281,7 @@ export const PROVIDER_SECTIONS = new Set([
   'listings',
   'leads',
   'notifications',
+  'assistant',
   'account',
   'settings',
   'transactions',

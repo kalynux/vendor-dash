@@ -11,6 +11,11 @@ export const media = {
         filtered: 'No files match your filters.',
     },
 
+    /** A team member whose roles don't include the file library (O-25). */
+    noAccess: {
+        body: 'Your role doesn’t include the file library. You can still add photos and files where you work — on a product, your store page or a ticket.',
+    },
+
     upload: {
         title: 'Upload files',
         dropzone: 'Drag files here, or click to browse',
@@ -208,6 +213,13 @@ export const media = {
         totalFiles: plural({ one: '{{count}} total', other: '{{count}} total' }),
         /** Shown when a file outside the slot's accepted kinds is tapped. */
         kindNotAllowed: '{{kind}} can’t be used here — only {{allowed}} files are allowed.',
+        /**
+         * The picker for a team member without the file library (O-25): they
+         * upload, and the upload is attached straight away.
+         */
+        uploadOnlyTitle: 'Add a file',
+        uploadOnlyHint: 'Upload from your phone or computer. It is added here straight away.',
+        uploadOnlyWrongKind: 'That file can’t be used here — only {{allowed}} files are allowed.',
         sizeMin: 'Min',
         sizeMax: 'Max',
         sizeAny: 'Any',

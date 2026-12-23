@@ -6,10 +6,12 @@ import {
 import { useRouter } from '@/app-context';
 import { useNotificationStore } from '@/store';
 import { usePendingOrdersCount } from '@/lib/pending-orders-count';
+import { useAssistantAlertsCount } from '@/lib/assistant-alerts';
 import { cn } from '@/lib/utils';
 import { MobileMoreDrawer } from './MobileMoreDrawer';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { quickActionsFor, type QuickAction } from '@/config/quickActions';
+import { useTeamContext } from '@/team/team-context';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { useKeyboardOpen } from '@/platform/shell/keyboard';
 import { useVendorKind } from '@/hooks/use-vendor-kind';
@@ -61,13 +63,17 @@ export function MobileTabBar() {
   const reactNavigate = useNavigate();
   const { unreadCount } = useNotificationStore();
   const pendingOrders = usePendingOrdersCount();
+  // Both live behind "More" on a phone, so its badge counts both.
+  const assistantAlerts = useAssistantAlertsCount();
+  const moreBadge = unreadCount + assistantAlerts;
   const [moreOpen, setMoreOpen] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   // Always false on the web, so the browser build is unchanged (P3.2).
   const keyboardOpen = useKeyboardOpen();
   const kind = useVendorKind();
   const isProvider = kind === 'provider';
-  const quickActions = quickActionsFor(kind);
+  const { canUseFileLibrary } = useTeamContext();
+  const quickActions = quickActionsFor(kind, { fileLibrary: canUseFileLibrary });
   const { pathname } = useLocation();
   const onPath = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
 
@@ -155,7 +161,7 @@ export function MobileTabBar() {
               label={t('nav.items.more')}
               icon={Menu}
               active={moreOpen}
-              badge={unreadCount > 0 ? unreadCount : undefined}
+              badge={moreBadge > 0 ? moreBadge : undefined}
               onClick={() => setMoreOpen(true)}
             />
           </div>

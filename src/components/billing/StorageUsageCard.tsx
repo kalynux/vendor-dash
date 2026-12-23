@@ -6,6 +6,7 @@ import { Progress } from '@/components/ui/progress';
 import { storagePercent, storageBarColor } from '@/lib/utils';
 import { useTranslation, useFormatters, type TranslationKey } from '@/i18n';
 import type { StorageUsage, MediaCategory } from '@/types/file.types';
+import { useTeamContext } from '@/team/team-context';
 
 interface StorageUsageCardProps {
   storage: StorageUsage;
@@ -26,6 +27,9 @@ const CATEGORY_ORDER: MediaCategory[] = ['image', 'video', 'document', 'audio', 
 
 export function StorageUsageCard({ storage, onViewPlans }: StorageUsageCardProps) {
   const navigate = useNavigate();
+  // "Free up space" opens the library, closed to a team member without an
+  // editor key (O-25). The meter itself stays — they may read it.
+  const { canUseFileLibrary } = useTeamContext();
   const { t } = useTranslation();
   const fmt = useFormatters();
   const { usedBytes, limitBytes } = storage;
@@ -99,9 +103,11 @@ export function StorageUsageCard({ storage, onViewPlans }: StorageUsageCardProps
                 : t('billing.storage.nearFull', { percent: pct })}
             </p>
             <div className="flex shrink-0 gap-2">
-              <Button variant="outline" size="sm" onClick={() => navigate('/dashboard/media')}>
-                {t('billing.storage.freeUpSpace')}
-              </Button>
+              {canUseFileLibrary && (
+                <Button variant="outline" size="sm" onClick={() => navigate('/dashboard/media')}>
+                  {t('billing.storage.freeUpSpace')}
+                </Button>
+              )}
               {onViewPlans && (
                 <Button size="sm" onClick={onViewPlans}>
                   {t('billing.storage.upgradePlan')}

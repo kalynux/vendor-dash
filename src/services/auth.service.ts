@@ -22,18 +22,79 @@ import { fetchContactState } from './contact-change.service';
 import { onboardingService } from './onboarding.service';
 import { authStrategy } from '@/platform/auth/strategy';
 import { startRefreshScheduler, stopRefreshScheduler } from '@/platform/auth/refreshScheduler';
-import type { AuthMeVendorResponse, AuthTokens, ChangePasswordPayload } from '@/types/api';
+import { ApiError, type AuthMeVendorResponse, type AuthTokens, type ChangePasswordPayload } from '@/types/api';
+import type {
+    TeamContext,
+    Workspace,
+    WorkspaceHandoff,
+    WorkspaceList,
+    WorkspaceOutcome,
+} from '@/types/workspace.types';
 import type { VendorKind } from '@/lib/vendorKind';
 
 /** Shape shared by login, register and add-role. */
 interface AuthSessionResponse extends AuthMeVendorResponse {
     tokens?: AuthTokens;
+    /** On the workspace routes: the workspace the session was opened in. */
+    workspaceId?: string;
 }
+
+/**
+ * Every answer a session-making route can give, before it is told apart.
+ *
+ * A signed-in answer has no `step`. `choose_workspace` and `handoff` set no
+ * cookie and carry no tokens. `switch-workspace` without `app` answers a bare
+ * `{ handoff }` with no `step` — this app always sends `app`, but the handoff
+ * is recognised by its key either way.
+ */
+type RawWorkspaceAnswer = Partial<AuthSessionResponse> & {
+    step?: string;
+    ticket?: string;
+    ticketExpiresIn?: number;
+    workspaces?: Workspace[];
+    handoff?: WorkspaceHandoff;
+};
+
+/**
+ * Which app this is, on every call that lists or enters workspaces (O-4): the
+ * server then lists only vendor workspaces and hands off the rest.
+ */
+const APP = 'vendor' as const;
 
 export interface LoginPayload {
     /** Phone (E.164) or email — the backend accepts either. */
     identifier: string;
     password: string;
+    /**
+     * Sign straight into this workspace, skipping the picker. Only ever an id
+     * the server gave — the phone app uses it to sign back into the SAME
+     * workspace after its own password change.
+     */
+    workspaceId?: string;
+}
+
+/**
+ * Turn a raw answer into an outcome, storing the session when there is one.
+ *
+ * The capture and the scheduler start happen here and only for a session:
+ * the two other answers carry no credential, so there is nothing to store.
+ */
+async function adoptAnswer(raw: unknown): Promise<WorkspaceOutcome> {
+    const res = unwrapEnvelope<RawWorkspaceAnswer>(raw);
+    if (res.handoff) {
+        return { kind: 'handoff', handoff: res.handoff };
+    }
+    if (res.step === 'choose_workspace' && res.ticket) {
+        return {
+            kind: 'choose',
+            ticket: res.ticket,
+            expiresAt: Date.now() + (res.ticketExpiresIn ?? 300) * 1000,
+            workspaces: Array.isArray(res.workspaces) ? res.workspaces : [],
+        };
+    }
+    await authStrategy.captureTokens(res.tokens);
+    startRefreshScheduler();
+    return { kind: 'session', session: res as AuthMeVendorResponse };
 }
 
 /**
@@ -74,19 +135,77 @@ export interface RegisterPayload {
 
 export const authService = {
     /**
-     * Sign in as a vendor.
+     * Sign in to the vendor app.
      *
-     * `role: 'vendor'` is mandatory: a JWT is scoped to exactly one active role,
-     * and an account that also holds `customer` would otherwise get whichever
-     * the backend defaulted to. Switching roles later means logging in again.
+     * Sends `app: "vendor"`, no longer `role` (team accounts, O-4): the server
+     * lists only this app's workspaces. One → signed in, exactly as before.
+     * Several → `choose_workspace` with a ticket. A chosen workspace of another
+     * app → `handoff`. Login no longer answers `400 AUTH_ROLE_REQUIRED`.
+     *
+     * A public call: a wrong password is `401 AUTH_INVALID_CREDENTIALS` and is
+     * thrown as that, never mistaken for an expired session.
      */
-    async login(payload: LoginPayload): Promise<AuthMeVendorResponse> {
-        const res = unwrapEnvelope<AuthSessionResponse>(
-            await api.post(authStrategy.paths.login, { ...payload, role: 'vendor' }),
-        );
-        await authStrategy.captureTokens(res.tokens);
-        startRefreshScheduler();
-        return res;
+    async login(payload: LoginPayload): Promise<WorkspaceOutcome> {
+        const body: Record<string, string> = {
+            identifier: payload.identifier,
+            password: payload.password,
+            app: APP,
+        };
+        if (payload.workspaceId) body.workspaceId = payload.workspaceId;
+        try {
+            return adoptAnswer(await api.postPublic(authStrategy.paths.login, body));
+        } catch (err) {
+            // A server from before team accounts ignores `app` and still wants
+            // a role from an account that holds several. The new one never
+            // answers this, so the retry only ever runs against the old one —
+            // it keeps the phone app signing in whichever ships first.
+            if (err instanceof ApiError && err.code === 'AUTH_ROLE_REQUIRED') {
+                return adoptAnswer(
+                    await api.postPublic(authStrategy.paths.login, { ...body, role: 'vendor' }),
+                );
+            }
+            throw err;
+        }
+    },
+
+    /**
+     * Redeem a `choose_workspace` ticket. 5 minutes, single use, and spent by
+     * the attempt whatever it answers — on any refusal, sign in again.
+     */
+    async chooseWorkspace(ticket: string, workspaceId: string): Promise<WorkspaceOutcome> {
+        return adoptAnswer(await api.postPublic(authStrategy.paths.workspace, { ticket, workspaceId }));
+    },
+
+    /**
+     * Move the live session to another workspace. A vendor workspace answers a
+     * new session (this browser's cookies are replaced — one workspace per
+     * browser); anything else a handoff, leaving the current session as it is.
+     * Never resets the 90-day sign-in cap.
+     */
+    async switchWorkspace(workspaceId: string): Promise<WorkspaceOutcome> {
+        return adoptAnswer(await api.post(authStrategy.paths.switchWorkspace, { workspaceId, app: APP }));
+    },
+
+    /**
+     * Turn the 60-second, single-use code another app sent to `/auth/handoff`
+     * into a session here. Unknown, used or expired → `401 AUTH_HANDOFF_CODE_INVALID`.
+     */
+    async redeemHandoff(code: string): Promise<WorkspaceOutcome> {
+        return adoptAnswer(await api.postPublic(authStrategy.paths.handoffRedeem, { code }));
+    },
+
+    /** The vendor workspaces this person can open, for the header switcher. */
+    async listWorkspaces(): Promise<WorkspaceList> {
+        const res = unwrapEnvelope<Partial<WorkspaceList>>(await api.get(`/me/workspaces?app=${APP}`));
+        return {
+            current: res.current ?? null,
+            workspaces: Array.isArray(res.workspaces) ? res.workspaces : [],
+        };
+    },
+
+    /** What this session may do inside its business (`GET /me/team-context`). */
+    async getTeamContext(): Promise<TeamContext> {
+        return unwrapEnvelope<TeamContext>(await api.get('/me/team-context'));
     },
 
     /**
@@ -176,6 +295,13 @@ export const authService = {
         // Security tab is never written back to it, and it would name a number
         // that no longer signs in.
         const contact = keepsSession ? null : await fetchContactState();
+        // The workspace to come back to. A person with several would otherwise
+        // be answered `choose_workspace` and land nowhere; the change itself
+        // keeps them where they were, so the re-sign-in should too. Best-effort:
+        // an older server without the route just signs in the old way.
+        const workspaceId = keepsSession
+            ? undefined
+            : await authService.getTeamContext().then((c) => c.workspaceId, () => undefined);
 
         await onboardingService.changePassword(payload);
         if (keepsSession) return 'signed-in';
@@ -185,8 +311,8 @@ export const authService = {
         try {
             // Straight away, before anything else can go out on the dead token.
             // `login` stores the new pair and re-arms the refresh timer.
-            await authService.login({ identifier, password: payload.newPassword });
-            return 'signed-in';
+            const outcome = await authService.login({ identifier, password: payload.newPassword, workspaceId });
+            return outcome.kind === 'session' ? 'signed-in' : 'sign-in-again';
         } catch {
             return 'sign-in-again';
         }

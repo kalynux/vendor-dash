@@ -13,11 +13,13 @@ import { deleteCurrentToken } from '@/lib/fcm';
 import { unregisterDevice } from '@/services/devices.service';
 import { stopRefreshScheduler } from '@/platform/auth/refreshScheduler';
 import { resetPendingOrdersCount } from '@/lib/pending-orders-count';
+import { resetAssistantAlerts } from '@/lib/assistant-alerts';
 import { resetPendingFeeProposals } from '@/lib/pending-fee-proposals';
 import { resetPendingClosureRequest } from '@/lib/pending-closure-request';
-import { ACCOUNT_CLOSED_PATH, type SignedOutState } from '@/lib/signed-out-notice';
+import { ACCOUNT_CLOSED_PATH, noticeForCode, type SignedOutState } from '@/lib/signed-out-notice';
 import type { AuthLogoutDetail } from '@/services/api';
 import { ApiError } from '@/types/api';
+import type { WorkspaceOutcome } from '@/types/workspace.types';
 import type {
     AuthMeVendorResponse,
     BasicSetupPayload,
@@ -104,8 +106,25 @@ export interface OnboardingState {
      * bearer transport, spend a second `auth-me` round trip for a session the
      * login response already carried in full. Throws `ApiError` on failure; the
      * screen renders it.
+     *
+     * Team accounts: the answer may instead be "choose a workspace" (a ticket
+     * and a list) or "go to another app" (a handoff). Only a `session` outcome
+     * is adopted; the screen routes the other two.
      */
-    signIn: (payload: LoginPayload) => Promise<AuthMeVendorResponse>;
+    signIn: (payload: LoginPayload) => Promise<WorkspaceOutcome>;
+
+    /** Redeem a `choose_workspace` ticket for the chosen workspace, adopting a session. */
+    chooseWorkspace: (ticket: string, workspaceId: string) => Promise<WorkspaceOutcome>;
+
+    /** Redeem the code another app sent to `/auth/handoff`, adopting a session. */
+    redeemHandoff: (code: string) => Promise<WorkspaceOutcome>;
+
+    /**
+     * Move the live session to another vendor workspace. On a new session the
+     * whole app restarts on it (every list, count and cache belonged to the
+     * previous business); a handoff is returned for the caller to open.
+     */
+    switchWorkspace: (workspaceId: string) => Promise<WorkspaceOutcome>;
 
     /**
      * Register a vendor account and adopt the resulting session.
@@ -272,16 +291,51 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         setViewingStep(data.role_entity.onboarding_step);
         setError(null);
         initCalled.current = true;
+        // The session is known now. Without this, a page loaded straight onto
+        // a screen outside the guard — `/auth/handoff` above all, or `/login`
+        // opened directly — never ran `initialize()`, so `isInitializing` kept
+        // its starting `true` and the guard showed its skeleton forever.
+        setIsInitializing(false);
     }, []);
 
-    const signIn = useCallback(
-        async (payload: LoginPayload) => {
-            const data = await authService.login(payload);
-            adoptSession(data);
-            return data;
+    /** Adopt the session in an outcome, if it holds one, and pass it on. */
+    const adoptOutcome = useCallback(
+        (outcome: WorkspaceOutcome) => {
+            if (outcome.kind === 'session') adoptSession(outcome.session);
+            return outcome;
         },
         [adoptSession],
     );
+
+    const signIn = useCallback(
+        async (payload: LoginPayload) => adoptOutcome(await authService.login(payload)),
+        [adoptOutcome],
+    );
+
+    const chooseWorkspace = useCallback(
+        async (ticket: string, workspaceId: string) =>
+            adoptOutcome(await authService.chooseWorkspace(ticket, workspaceId)),
+        [adoptOutcome],
+    );
+
+    const redeemHandoff = useCallback(
+        async (code: string) => adoptOutcome(await authService.redeemHandoff(code)),
+        [adoptOutcome],
+    );
+
+    const switchWorkspace = useCallback(async (workspaceId: string) => {
+        const outcome = await authService.switchWorkspace(workspaceId);
+        if (outcome.kind === 'session') {
+            // A full restart rather than an in-place swap. Orders, products,
+            // counts, list caches and the notification feed all belong to the
+            // business that was open a moment ago, and they live in a dozen
+            // module-level stores; reloading is the one way to be sure none of
+            // them leaks into the next business. The new credential is already
+            // in place (cookies replaced, or the bearer pair stored).
+            window.location.assign('/');
+        }
+        return outcome;
+    }, []);
 
     const signUp = useCallback(
         async (payload: RegisterPayload) => {
@@ -539,6 +593,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         } finally {
             setSession(null);
             resetPendingOrdersCount();
+            resetAssistantAlerts();
             resetPendingFeeProposals();
             resetPendingClosureRequest();
             setDrafts({ basicSetup: null, deliveryLinking: null, branding: null, policySetup: null });
@@ -572,6 +627,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         }
         setSession(null);
         resetPendingOrdersCount();
+        resetAssistantAlerts();
         resetPendingFeeProposals();
         resetPendingClosureRequest();
         setDrafts({ basicSetup: null, deliveryLinking: null, branding: null, policySetup: null });
@@ -599,6 +655,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         const handler = (event: Event) => {
             setSession(null);
             resetPendingOrdersCount();
+            resetAssistantAlerts();
             resetPendingFeeProposals();
             resetPendingClosureRequest();
             setDrafts({ basicSetup: null, deliveryLinking: null, branding: null, policySetup: null });
@@ -606,11 +663,16 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
             // A request still in flight when the shop closed lands here too.
             // The "account closed" screen is the final stop — never bounce off it.
             if (window.location.pathname === ACCOUNT_CLOSED_PATH) return;
-            const code = (event as CustomEvent<AuthLogoutDetail | undefined>).detail?.code;
-            // `AUTH_ROLE_CLOSED`: the shop was closed (perhaps from another device).
-            // Say so on the sign-in screen rather than looking like a timeout.
-            const state: SignedOutState | undefined =
-                code === 'AUTH_ROLE_CLOSED' ? { notice: 'shopClosed' } : undefined;
+            const detail = (event as CustomEvent<AuthLogoutDetail | undefined>).detail;
+            // Say why on the sign-in screen rather than looking like a timeout:
+            // a closed or suspended shop, a business whose owner is suspended
+            // (O-26), a seat the owner paused or ended. See `noticeForCode`.
+            const notice = noticeForCode(detail?.code, detail?.hint);
+            // A request that was already on the wire when the session ended
+            // comes back as a plain `AUTH_MISSING_TOKEN` a moment later. Already
+            // on sign-in, it must not replace the reason shown with nothing.
+            if (!notice && window.location.pathname === '/login') return;
+            const state: SignedOutState | undefined = notice ? { notice } : undefined;
             navigate('/login', { replace: true, state });
         };
         window.addEventListener('auth:logout', handler);
@@ -633,6 +695,9 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
                 jumpToStep,
                 initialize,
                 signIn,
+                chooseWorkspace,
+                redeemHandoff,
+                switchWorkspace,
                 signUp,
                 submitBasicSetup,
                 submitDeliveryLinking,

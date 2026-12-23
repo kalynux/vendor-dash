@@ -25,10 +25,12 @@ import {
 import { SignOutDialog } from '@/components/layout/SignOutDialog';
 import { GlobalSearch } from '@/components/layout/GlobalSearch';
 import { quickActionsFor, type QuickAction } from '@/config/quickActions';
+import { useTeamContext } from '@/team/team-context';
 import { useVendorKind } from '@/hooks/use-vendor-kind';
 import { notificationRoute, notificationVisual, notificationTimeAgo } from '@/lib/notifications.utils';
 import { storePath, storefrontUrl } from '@/lib/storefront/urls';
 import { useFormatters, useTranslation } from '@/i18n';
+import { WorkspaceMenuItems } from '@/components/workspaces/WorkspaceMenuItems';
 
 /** "⌘K" on a Mac, "Ctrl K" everywhere else — the shortcut listens for both. */
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.userAgent);
@@ -57,7 +59,8 @@ export function Header() {
   // A provider has no orders, products, customers or store to search or open,
   // so the search box, the "My store" link and the seller's "+" items go.
   const isProvider = kind === 'provider';
-  const quickActions = quickActionsFor(kind);
+  const { canUseFileLibrary } = useTeamContext();
+  const quickActions = quickActionsFor(kind, { fileLibrary: canUseFileLibrary });
 
   // This is the *user* menu (it links to Profile), so it leads with the vendor's
   // personal identity — `avatar` + `display_name`, both still on the profile. The
@@ -239,6 +242,9 @@ export function Header() {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                {/* Team accounts: the person's other shops. Nothing at all
+                    unless there is more than one. */}
+                <WorkspaceMenuItems />
                 <DropdownMenuItem onClick={goToProfile} className="gap-2">
                   <User className="w-4 h-4" />
                   {t('nav.header.profile')}

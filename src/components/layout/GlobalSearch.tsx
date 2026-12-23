@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { OrderStatusBadge } from '@/components/orders/OrderStatusBadge';
 import { CustomerAvatar } from '@/components/customers/CustomerAvatar';
 import { quickActionsFor, type QuickAction } from '@/config/quickActions';
+import { useTeamContext } from '@/team/team-context';
 import { fetchOrders } from '@/services/orders.service';
 import { fetchProducts } from '@/services/products.service';
 import { fetchCustomers } from '@/services/customers.service';
@@ -150,6 +151,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
   };
 
   // ── The rows, in display order, as one list the arrow keys walk ──────────
+  const { canUseFileLibrary } = useTeamContext();
   const groups = useMemo(() => {
     const rowClass = (isActive: boolean) =>
       cn(
@@ -168,7 +170,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
           </span>
         ),
       }));
-      const actionEntries: Entry[] = quickActionsFor('seller').map((action) => ({
+      const actionEntries: Entry[] = quickActionsFor('seller', { fileLibrary: canUseFileLibrary }).map((action) => ({
         key: `action-${action.id}`,
         run: () => runQuickAction(action),
         render: (isActive) => (
@@ -245,7 +247,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
     ];
     // `go` / `runQuickAction` close over navigate + the query, both covered here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searching, results, recent, trimmed, t, fmt]);
+  }, [searching, results, recent, trimmed, t, fmt, canUseFileLibrary]);
 
   const flat = groups.flatMap((g) => g.entries);
   const hasResults = flat.length > 0;

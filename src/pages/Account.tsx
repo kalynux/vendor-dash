@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useParams, Navigate } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
+import { useParams, Navigate, useNavigate } from 'react-router-dom';
+import { ArrowLeftRight, LogOut } from 'lucide-react';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { BillingTab } from '@/components/billing/BillingTab';
 import { ReferralTab } from '@/components/referrals/ReferralTab';
@@ -24,6 +24,8 @@ import { useRouteSwipe } from '@/hooks/use-route-swipe';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { useIsProvider } from '@/hooks/use-vendor-kind';
 import { PROVIDER_ACCOUNT_TABS } from '@/config/navigation';
+import { useTeamContext } from '@/team/team-context';
+import { WORKSPACES_PATH } from '@/lib/signed-out-notice';
 
 const VALID_TABS = [
   'profile',
@@ -75,6 +77,8 @@ export function Account() {
   const { tab } = useParams();
   const isMobile = useIsMobile();
   const [signOutOpen, setSignOutOpen] = useState(false);
+  const navigate = useNavigate();
+  const { workspaces } = useTeamContext();
   const isProvider = useIsProvider();
   const allowedTabs: readonly string[] = isProvider ? PROVIDER_ACCOUNT_TABS : VALID_TABS;
 
@@ -110,13 +114,25 @@ export function Account() {
    */
   const actions: MobileHeaderAction[] =
     activeTab === 'profile'
-      ? [{
-        id: 'sign-out',
-        icon: LogOut,
-        label: t('nav.header.logout'),
-        onClick: () => setSignOutOpen(true),
-        destructive: true,
-      }]
+      ? [
+        // Team accounts: the phone's shop switcher, beside sign-out — the
+        // desktop has it in the account menu. Only with more than one shop.
+        ...(workspaces && workspaces.length > 1
+          ? [{
+            id: 'switch-workspace',
+            icon: ArrowLeftRight,
+            label: t('auth.workspaces.switchAction'),
+            onClick: () => navigate(WORKSPACES_PATH),
+          }]
+          : []),
+        {
+          id: 'sign-out',
+          icon: LogOut,
+          label: t('nav.header.logout'),
+          onClick: () => setSignOutOpen(true),
+          destructive: true,
+        },
+      ]
       : [];
 
   const panes = (

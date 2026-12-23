@@ -31,6 +31,7 @@ import type {
   NotificationAggregateType,
 } from '@/types/notifications.types';
 import type { TranslationKey } from '@/i18n';
+import { assistantAlertRoute } from '@/lib/assistant-alerts';
 
 /**
  * Absolute in-app route for a notification, derived from its aggregate.
@@ -120,7 +121,7 @@ export function notificationRoute(
 export function routeFromNotificationPath(path: string): string | null {
   const clean = path.replace(/^\/+|\/+$/g, '');
   if (!clean) return null;
-  const [head, tail] = clean.split('/');
+  const [head, tail, third] = clean.split('/');
   const view = tail ? `?view=${encodeURIComponent(tail)}` : '';
 
   switch (head) {
@@ -149,6 +150,11 @@ export function routeFromNotificationPath(path: string): string | null {
     case 'account':
       // Only `account/closure` exists — the shop-closure request (ADR-A10).
       return tail === 'closure' ? '/dashboard/account/closure' : null;
+    case 'assistant':
+      // `assistant/alerts/<id>` — a Vendor Tools alert (n8n/vendor-tools § 3).
+      // The one label with two fixed segments before its id. Owner only: the
+      // page sends a team member home, and staff never receive the push.
+      return tail === 'alerts' ? assistantAlertRoute(third) : null;
     case 'settings':
       // Only `settings/storage` exists in the vocabulary. The media-storage quota
       // is rendered on Account → Billing, not under Settings — see

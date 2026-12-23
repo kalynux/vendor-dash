@@ -26,6 +26,7 @@ import type { PluginListenerHandle } from '@capacitor/core';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { notificationRoute, routeFromNotificationPath } from '@/lib/notifications.utils';
+import { assistantAlertRoute, isAssistantAlertPush } from '@/lib/assistant-alerts';
 import type { NotificationAggregateType } from '@/types/notifications.types';
 import { closeExternal } from '../browser';
 import { isNative } from '../env';
@@ -117,6 +118,13 @@ export function routeFromUrl(rawUrl: string): string | null {
 export function routeFromPushData(data: unknown): string | null {
   if (!data || typeof data !== 'object') return null;
   const payload = data as Record<string, unknown>;
+
+  // A Vendor Tools alert is not a notification-feed aggregate: it has its own
+  // screen (n8n/vendor-tools § 3).
+  if (isAssistantAlertPush(payload)) {
+    const id = payload.aggregateId;
+    return assistantAlertRoute(typeof id === 'string' && id.trim() ? id.trim() : null);
+  }
 
   const aggregateType = payload.aggregateType;
   if (typeof aggregateType === 'string' && aggregateType.trim()) {

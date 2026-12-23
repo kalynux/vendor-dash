@@ -15,6 +15,8 @@ import {
   ResetPassword,
   AccountClosed,
   StorePreview,
+  WorkspacePicker,
+  Handoff,
   prefetchDashboard,
 } from '@/routes/lazy';
 import { DeepLinkFallback } from '@/routes/DeepLinkFallback';
@@ -43,7 +45,8 @@ import { OnboardingProvider, useOnboarding } from '@/onboarding/store/onboarding
 import { OnboardingGuard } from '@/onboarding/OnboardingGuard';
 import { OnboardingErrorBoundary } from '@/onboarding/OnboardingErrorBoundary';
 import { OnboardingSkeleton } from '@/onboarding/OnboardingSkeleton';
-import { ACCOUNT_CLOSED_PATH } from '@/lib/signed-out-notice';
+import { ACCOUNT_CLOSED_PATH, HANDOFF_PATH, WORKSPACES_PATH } from '@/lib/signed-out-notice';
+import { TeamContextProvider } from '@/team/TeamContextProvider';
 
 // i18n — binds the dashboard language to the vendor's Profile setting
 import { SessionLocaleSync, useTranslation } from '@/i18n';
@@ -165,6 +168,9 @@ function AppContent() {
             <OfflineBanner />
             <OnboardingErrorBoundary>
               <OnboardingProvider>
+                {/* What this session may do inside its business — owner or team
+                    member, and which permissions. Follows the session. */}
+                <TeamContextProvider>
                 {/* Applies the vendor's saved language once the session loads. */}
                 <SessionLocaleSync />
                 {/* Fetches the dashboard's first two chunks as soon as the
@@ -190,6 +196,15 @@ function AppContent() {
                       the whole account is closed and there is nothing to sign
                       in to (ADR-A10). Public — the session is already gone. */}
                   <Route path={ACCOUNT_CLOSED_PATH} element={<AccountClosed />} />
+
+                  {/* Team accounts (api-doc/auth/workspaces.md). The picker is
+                      reached after a sign-in that answered "choose a workspace",
+                      and from the header's switcher on a phone; it checks for a
+                      session itself. The handoff page is where the main site and
+                      the agency dashboard send a person, with a 60-second code —
+                      on the web it is how a vendor arrives signed in at all. */}
+                  <Route path={WORKSPACES_PATH} element={<WorkspacePicker />} />
+                  <Route path={HANDOFF_PATH} element={<Handoff />} />
 
                   {/* `/account/confirm-email` used to be routed here and is GONE.
 
@@ -292,6 +307,7 @@ function AppContent() {
                   <Route path="*" element={<DeepLinkFallback />} />
                 </Routes>
                 </Suspense>
+                </TeamContextProvider>
               </OnboardingProvider>
             </OnboardingErrorBoundary>
             {/* The status bar is drawn over the app on a device, so sonner's

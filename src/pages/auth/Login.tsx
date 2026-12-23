@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Fingerprint, Loader2, ScanFace } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -13,7 +13,9 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PhoneInput } from '@/components/phone';
 import { useOnboarding } from '@/onboarding/store/onboarding.store';
 import { useTranslation, useMessage, useApiError, type TranslationKey } from '@/i18n';
-import { ApiError, type AuthMeVendorResponse } from '@/types/api';
+import { ApiError } from '@/types/api';
+import type { WorkspaceOutcome } from '@/types/workspace.types';
+import { noticeForError, readSignedOutNotice, type SignedOutNotice } from '@/lib/signed-out-notice';
 import { BiometryType } from '@/platform/biometrics';
 import {
   biometricLoginStatus,
@@ -23,8 +25,9 @@ import {
   type BiometricLoginStatus,
 } from '@/platform/auth/biometricLogin';
 import { AuthLayout, AuthLink } from './AuthLayout';
-import { ShopClosedNotice } from './ShopClosedNotice';
+import { SignedOutNoticeBanner } from './SignedOutNotice';
 import { PasswordField } from './PasswordField';
+import { useFollowOutcome } from './useWorkspaceOutcome';
 import { LOGIN_MODES, loginModeFor, loginSchema, type LoginFormValues, type LoginMode } from './schemas';
 
 /**
@@ -97,9 +100,21 @@ export function Login() {
   const { t } = useTranslation();
   const m = useMessage();
   const apiError = useApiError();
-  const navigate = useNavigate();
   const location = useLocation();
+  const followOutcome = useFollowOutcome();
   const { signIn } = useOnboarding();
+  /**
+   * A refusal worth more than a toast — a suspended shop or business, a paused
+   * seat, an account now for shopping only. Starts from whatever sent the
+   * person here (a session that ended underneath them) and is replaced by the
+   * answer to their own attempt, so the screen says the same thing either way.
+   */
+  const [notice, setNotice] = useState<SignedOutNotice | null>(() => readSignedOutNotice(location.state));
+  // A session can also end while this screen is already open (a late request).
+  useEffect(() => {
+    const fromState = readSignedOutNotice(location.state);
+    if (fromState) setNotice(fromState);
+  }, [location.state]);
 
   const [biometry, setBiometry] = useState<BiometricLoginStatus | null>(null);
   /** Which tab is open. Mirrored into the form so the resolver can see it. */
@@ -154,19 +169,33 @@ export function Login() {
     };
   }, [switchMode]);
 
+  /**
+   * Where a successful sign-in goes: the session, the workspace picker (several
+   * vendor workspaces), or another app (a handoff). A session returns the
+   * vendor to whatever sent them here, when something did — a push
+   * notification deep link is the case that matters on a device.
+   */
   const goAfterSignIn = useCallback(
-    (session: AuthMeVendorResponse) => {
-      const step = session.role_entity.onboarding_step;
-      if (step && step > 0) {
-        navigate('/onboarding', { replace: true });
+    (outcome: WorkspaceOutcome) => {
+      const from = (location.state as { from?: string } | null)?.from;
+      followOutcome(outcome, from);
+    },
+    [location.state, followOutcome],
+  );
+
+  /** Show a refusal: on the screen when it has a notice of its own, else as a toast. */
+  const showSignInError = useCallback(
+    (err: unknown) => {
+      const next = noticeForError(err);
+      if (next) {
+        setNotice(next);
         return;
       }
-      // Return the vendor to whatever sent them here, when something did — a
-      // push notification deep link is the case that matters on a device.
-      const from = (location.state as { from?: string } | null)?.from;
-      navigate(from ?? '/dashboard', { replace: true });
+      // `login` rewords AUTH_ROLE_NOT_FOUND, which only a correct password can
+      // reach — see errors.contexts.login.
+      apiError.toast(err, { fallbackKey: 'auth.errors.loginFailed', context: 'login' });
     },
-    [location.state, navigate],
+    [apiError],
   );
 
   const method = t(BIOMETRY_LABELS[biometry?.type ?? BiometryType.none]);
@@ -188,9 +217,10 @@ export function Login() {
     // explicitly rather than by rest-spread so a future form field cannot leak
     // into either by accident.
     const credential = { identifier: values.identifier, password: values.password };
+    setNotice(null);
 
     try {
-      const session = await signIn(credential);
+      const outcome = await signIn(credential);
 
       // A *different* account just signed in on this phone. The biometric gate
       // proves "someone enrolled on this device", not "the person who saved
@@ -211,11 +241,9 @@ export function Login() {
         else if (!result.cancelled) toast.error(t('auth.biometric.enableFailed'));
       }
 
-      goAfterSignIn(session);
+      goAfterSignIn(outcome);
     } catch (err) {
-      // `login` rewords AUTH_ROLE_NOT_FOUND, which only a correct password can
-      // reach — see errors.contexts.login.
-      apiError.toast(err, { fallbackKey: 'auth.errors.loginFailed', context: 'login' });
+      showSignInError(err);
     }
   }
 
@@ -234,10 +262,18 @@ export function Login() {
         return;
       }
 
+      setNotice(null);
       try {
-        const session = await signIn(unlock.credential);
-        goAfterSignIn(session);
+        const outcome = await signIn(unlock.credential);
+        goAfterSignIn(outcome);
       } catch (err) {
+        // The password was right and the shop, business or seat is what is
+        // refused: say so, and keep the fingerprint — it will work again the
+        // day the refusal is lifted.
+        if (noticeForError(err)) {
+          showSignInError(err);
+          return;
+        }
         // The stored password is stale — changed on another device, most
         // likely, which revokes it. Re-prompting a thumb against a dead
         // credential is a loop, so the feature turns itself off and says why.
@@ -280,7 +316,7 @@ export function Login() {
       }
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        <ShopClosedNotice />
+        <SignedOutNoticeBanner notice={notice} />
         {/* The two ways in. `Tabs` rather than a hand-rolled toggle so the pair
             is a real radio group to a screen reader and arrow keys move between
             them — and so it looks like every other tab strip in the app. There

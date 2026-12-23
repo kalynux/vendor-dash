@@ -1,13 +1,50 @@
+import { ApiError } from '@/types/api';
+
 /**
  * Why the vendor was just sent to `/login`, carried in router state.
  *
- * Only the shop-closure case has one today: after the vendor closes their shop
- * (or a session opened before the closure is refused with `AUTH_ROLE_CLOSED`),
- * the sign-in screen says so instead of looking like an ordinary expired
- * session. Router state, not a query param, so a reload or a shared link never
- * shows it again.
+ * Each one is a sentence on the sign-in screen instead of what would otherwise
+ * look like an ordinary expired session (or, on the phone, a toast that is gone
+ * before it is read). Router state, not a query param, so a reload or a shared
+ * link never shows it again.
+ *
+ * The SAME notice is used whether the refusal came at sign-in or later — from
+ * a request, the workspace switch or the refresh — which is what "the same
+ * screen as at sign-in" means for a suspended vendor.
+ *
+ *   shopClosed          `AUTH_ROLE_CLOSED` — the shop was closed (ADR-A10).
+ *   vendorSuspended     `AUTH_VENDOR_SUSPENDED` — the platform suspended the
+ *                       shop; owner and staff alike, at sign-in, on any request
+ *                       and, since 2026-12-22, at refresh.
+ *   businessUnavailable `AUTH_WORKSPACE_UNAVAILABLE` + `business_unavailable` —
+ *                       the business owner's own account is suspended (O-26).
+ *                       The person's other workspaces still work.
+ *   seatSuspended       `AUTH_TEAM_MEMBER_SUSPENDED`, or the `suspended` hint at
+ *                       sign-in — the owner paused this person's seat.
+ *   seatRemoved         `AUTH_TEAM_MEMBER_REMOVED`.
+ *   shopperAccount      `AUTH_WORKSPACE_UNAVAILABLE` + `other_app` — nothing to
+ *                       open in this app. For a former team member with no seat
+ *                       left, the server has just made them a customer (O-24).
+ *   noWorkspace         `AUTH_WORKSPACE_UNAVAILABLE` + `no_workspace`.
  */
-export type SignedOutNotice = 'shopClosed';
+export type SignedOutNotice =
+  | 'shopClosed'
+  | 'vendorSuspended'
+  | 'businessUnavailable'
+  | 'seatSuspended'
+  | 'seatRemoved'
+  | 'shopperAccount'
+  | 'noWorkspace';
+
+const NOTICES: ReadonlySet<SignedOutNotice> = new Set<SignedOutNotice>([
+  'shopClosed',
+  'vendorSuspended',
+  'businessUnavailable',
+  'seatSuspended',
+  'seatRemoved',
+  'shopperAccount',
+  'noWorkspace',
+]);
 
 export interface SignedOutState {
   notice?: SignedOutNotice;
@@ -15,7 +52,50 @@ export interface SignedOutState {
 
 export function readSignedOutNotice(state: unknown): SignedOutNotice | null {
   const notice = (state as SignedOutState | null)?.notice;
-  return notice === 'shopClosed' ? notice : null;
+  return notice && NOTICES.has(notice) ? notice : null;
+}
+
+/**
+ * The notice an error code (and its `details.hint`) stands for, or `null` when
+ * it is an ordinary error for the screen to show its usual way.
+ *
+ * Shared by the sign-in screen, the workspace picker, the handoff page and the
+ * `auth:logout` listener, so one refusal always reads the same wherever it
+ * surfaced.
+ */
+export function noticeForCode(code: string | null | undefined, hint?: string | null): SignedOutNotice | null {
+  switch (code) {
+    case 'AUTH_ROLE_CLOSED':
+      return 'shopClosed';
+    case 'AUTH_VENDOR_SUSPENDED':
+      return 'vendorSuspended';
+    case 'AUTH_TEAM_MEMBER_SUSPENDED':
+      return 'seatSuspended';
+    case 'AUTH_TEAM_MEMBER_REMOVED':
+      return 'seatRemoved';
+    case 'AUTH_WORKSPACE_UNAVAILABLE':
+      switch (hint) {
+        case 'business_unavailable':
+          return 'businessUnavailable';
+        case 'suspended':
+          return 'seatSuspended';
+        case 'other_app':
+          return 'shopperAccount';
+        case 'no_workspace':
+          return 'noWorkspace';
+        default:
+          return null;
+      }
+    default:
+      return null;
+  }
+}
+
+/** {@link noticeForCode} for a thrown error. */
+export function noticeForError(err: unknown): SignedOutNotice | null {
+  if (!(err instanceof ApiError)) return null;
+  const hint = err.detailsObject?.hint;
+  return noticeForCode(err.code, typeof hint === 'string' ? hint : null);
 }
 
 /**
@@ -23,3 +103,9 @@ export function readSignedOutNotice(state: unknown): SignedOutNotice | null {
  * closed the person's last role, so there is nothing left to sign in to.
  */
 export const ACCOUNT_CLOSED_PATH = '/account-closed';
+
+/** Where the workspace picker lives — reached from sign-in and from the header. */
+export const WORKSPACES_PATH = '/workspaces';
+
+/** The page another app sends a person to, with a 60-second code. */
+export const HANDOFF_PATH = '/auth/handoff';

@@ -333,6 +333,13 @@ export const errors = {
             AUTH_ROLE_NOT_FOUND:
                 "This account doesn't have the Vendor role yet. Sign in on the Wi-Mall website the way you usually do, then add the Vendor role from there.",
         },
+        /**
+         * The Wi-Vendor assistant alerts are the owner's group messages: a team
+         * member's session is refused them (`details.required: "owner"`).
+         */
+        assistantAlerts: {
+            AUTH_TEAM_PERMISSION_FORBIDDEN: 'Only the owner can see these alerts',
+        },
     },
 
     codes: {
@@ -396,6 +403,23 @@ export const errors = {
         AUTH_VENDOR_SUSPENDED:
             'Your shop has been suspended, so the dashboard is unavailable. Contact support to have it reviewed.',
         AUTH_ROLE_CLOSED: 'Your shop has been closed, so the dashboard is no longer available.',
+        // ── Team accounts ─────────────────────────────────────────────────────
+        /** A team member asked for something their roles don't include. Never a sign-out. */
+        AUTH_TEAM_PERMISSION_FORBIDDEN: "You don't have access",
+        AUTH_TEAM_SESSION_INVALID: 'Please sign in again.',
+        AUTH_TEAM_MEMBER_SUSPENDED: 'The owner has paused your access to this shop.',
+        AUTH_TEAM_MEMBER_REMOVED: 'You are no longer on this shop’s team.',
+        AUTH_WORKSPACE_UNAVAILABLE: 'This shop can’t be opened right now.',
+        AUTH_WORKSPACE_TICKET_INVALID: 'That took too long. Please sign in again.',
+        AUTH_HANDOFF_CODE_INVALID: 'That link has expired. Please sign in again.',
+        /** WhatsApp assistant alerts (api-doc/n8n/vendor-tools/README.md § 3). */
+        ASSISTANT_ALERT_NOT_FOUND: 'This alert is no longer here.',
+        ASSISTANT_ALERT_CLOSED: 'This alert has already been answered or is over.',
+        ASSISTANT_ALERT_BAD_TEXT: 'Write a reply of 1 to 700 characters.',
+        ASSISTANT_ALERT_BAD_BUTTON: 'That answer isn’t available for this alert.',
+        ASSISTANT_ALERT_NO_CREDIT: 'Your WhatsApp assistant is out of credit. Top it up, then try again.',
+        VENDOR_TOOLS_ANSWER_FAILED: 'Your answer didn’t reach the assistant. Please try again.',
+        VENDOR_TOOLS_ANSWER_NOT_CONFIGURED: 'Answering alerts is turned off right now. Please try again later.',
         AUTH_ADMIN_CALLER_NOT_CONFIGURED: 'That request could not be authorised.',
         AUTH_ADMIN_CALLER_TOKEN_INVALID: 'That request could not be authorised.',
         AUTH_ADMIN_CALLER_ACTOR_MISSING: 'That request could not be authorised.',

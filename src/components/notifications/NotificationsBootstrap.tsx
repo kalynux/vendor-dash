@@ -19,6 +19,7 @@ import { tStatic, useTranslation } from '@/i18n';
 import { notificationRoute } from '@/lib/notifications.utils';
 import { subscribeNetworkRestored } from '@/platform/network';
 import { refreshPendingOrdersCount } from '@/lib/pending-orders-count';
+import { assistantAlertRoute, isAssistantAlertPush, noteAssistantAlertPush } from '@/lib/assistant-alerts';
 import type { VendorNotification } from '@/types/notifications.types';
 
 /**
@@ -127,6 +128,18 @@ export function NotificationsBootstrap() {
 
       unsubscribe = await onForegroundMessage((payload: PushPayload) => {
         if (cancelled) return;
+        // A Vendor Tools alert lives on its own screen, not in the bell's list:
+        // refresh its badge and any open list, and offer the way there.
+        if (isAssistantAlertPush(payload)) {
+          const route = assistantAlertRoute(payload.aggregateId);
+          noteAssistantAlertPush();
+          void showSystemNotification({ ...payload, url: payload.url ?? route });
+          toast(payload.title, {
+            description: payload.body,
+            action: { label: tStatic('common.actions.view'), onClick: () => navigate(route) },
+          });
+          return;
+        }
         const synthetic: VendorNotification = {
           id: payload.aggregateId ? `push-${payload.aggregateId}-${Date.now()}` : `push-${Date.now()}`,
           type: payload.type ?? 'order.created',

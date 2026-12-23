@@ -14,10 +14,12 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { AppLogo } from '@/components/layout/AppLogo';
 import { PlatformStatus } from '@/components/layout/PlatformStatus';
 import { navFor, type NavItem, type NavChild, type NavBadge } from '@/config/navigation';
+import { useTeamContext } from '@/team/team-context';
 import { useVendorKind } from '@/hooks/use-vendor-kind';
 import { useOnboarding } from '@/onboarding/store/onboarding.store';
 import { useKycNeedsAttention } from '@/hooks/use-kyc-attention';
 import { usePendingOrdersCount } from '@/lib/pending-orders-count';
+import { useAssistantAlertsCount, useAssistantAlertsInMenu } from '@/lib/assistant-alerts';
 import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
 
@@ -250,13 +252,16 @@ export function Sidebar() {
   const { unreadCount } = useNotificationStore();
   const kycNeedsAttention = useKycNeedsAttention();
   const pendingOrders = usePendingOrdersCount();
+  const assistantAlerts = useAssistantAlertsCount();
+  const showAssistantAlerts = useAssistantAlertsInMenu();
   const navigate = useNavigate();
   const location = useLocation();
   const pathname = normalizePath(location.pathname);
   const { store } = useStoreStore();
   const kind = useVendorKind();
   const isProvider = kind === 'provider';
-  const nav = navFor(kind);
+  const { canUseFileLibrary } = useTeamContext();
+  const nav = navFor(kind, { fileLibrary: canUseFileLibrary, assistantAlerts: showAssistantAlerts });
   const roleEntity = useOnboarding().session?.role_entity;
 
   // A provider has no store, so the top of the rail carries their own name and
@@ -332,6 +337,7 @@ export function Sidebar() {
   const getBadgeCount = (badge?: NavBadge) => {
     if (badge === 'notifications') return unreadCount;
     if (badge === 'orders') return pendingOrders;
+    if (badge === 'assistant') return assistantAlerts;
     // Not a count: 1 means "a rejected identity submission is waiting", 0 means
     // nothing to do. See `useKycNeedsAttention` for why only a rejection badges.
     if (badge === 'verification') return kycNeedsAttention ? 1 : 0;

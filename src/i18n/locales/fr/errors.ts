@@ -223,6 +223,9 @@ export const errors = {
             AUTH_ROLE_NOT_FOUND:
                 'Ce compte n’a pas encore le rôle Vendeur. Connectez-vous sur le site Wi-Mall comme d’habitude, puis ajoutez-y le rôle Vendeur.',
         },
+        assistantAlerts: {
+            AUTH_TEAM_PERMISSION_FORBIDDEN: 'Seul le propriétaire peut voir ces alertes',
+        },
     },
 
     codes: {
@@ -281,6 +284,20 @@ export const errors = {
         AUTH_VENDOR_SUSPENDED:
             'Votre boutique a été suspendue, le tableau de bord est donc indisponible. Contactez le support pour la faire réexaminer.',
         AUTH_ROLE_CLOSED: 'Votre boutique a été fermée, le tableau de bord n’est donc plus disponible.',
+        AUTH_TEAM_PERMISSION_FORBIDDEN: 'Vous n’avez pas accès',
+        AUTH_TEAM_SESSION_INVALID: 'Veuillez vous reconnecter.',
+        AUTH_TEAM_MEMBER_SUSPENDED: 'Le propriétaire a mis en pause votre accès à cette boutique.',
+        AUTH_TEAM_MEMBER_REMOVED: 'Vous ne faites plus partie de l’équipe de cette boutique.',
+        AUTH_WORKSPACE_UNAVAILABLE: 'Cette boutique ne peut pas être ouverte pour le moment.',
+        AUTH_WORKSPACE_TICKET_INVALID: 'Cela a pris trop de temps. Veuillez vous reconnecter.',
+        AUTH_HANDOFF_CODE_INVALID: 'Ce lien a expiré. Veuillez vous reconnecter.',
+        ASSISTANT_ALERT_NOT_FOUND: 'Cette alerte n’est plus disponible.',
+        ASSISTANT_ALERT_CLOSED: 'Cette alerte a déjà reçu une réponse ou est terminée.',
+        ASSISTANT_ALERT_BAD_TEXT: 'Écrivez une réponse de 1 à 700 caractères.',
+        ASSISTANT_ALERT_BAD_BUTTON: 'Cette réponse n’est pas disponible pour cette alerte.',
+        ASSISTANT_ALERT_NO_CREDIT: 'Votre assistant WhatsApp n’a plus de crédit. Rechargez-le, puis réessayez.',
+        VENDOR_TOOLS_ANSWER_FAILED: 'Votre réponse n’est pas parvenue à l’assistant. Veuillez réessayer.',
+        VENDOR_TOOLS_ANSWER_NOT_CONFIGURED: 'La réponse aux alertes est désactivée pour le moment. Veuillez réessayer plus tard.',
         AUTH_ADMIN_CALLER_NOT_CONFIGURED: "Cette requête n'a pas pu être autorisée.",
         AUTH_ADMIN_CALLER_TOKEN_INVALID: "Cette requête n'a pas pu être autorisée.",
         AUTH_ADMIN_CALLER_ACTOR_MISSING: "Cette requête n'a pas pu être autorisée.",

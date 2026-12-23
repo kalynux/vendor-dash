@@ -16,6 +16,7 @@ export const nav = {
         transactions: 'Transactions',
         analytics: 'Statistiques',
         notifications: 'Notifications',
+        assistantAlerts: 'Alertes de l’assistant',
         tickets: 'Tickets',
         agency: 'Agence',
         connection: 'Connexion',

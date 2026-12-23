@@ -57,6 +57,14 @@ export const ResetPassword = lazy(() =>
 export const AccountClosed = lazy(() =>
     import('@/pages/auth').then((m) => ({ default: m.AccountClosed })),
 );
+// Team accounts: the workspace picker and the page another app hands a person
+// over to. Same barrel, same chunk as the sign-in screen they follow.
+export const WorkspacePicker = lazy(() =>
+    import('@/pages/auth').then((m) => ({ default: m.WorkspacePicker })),
+);
+export const Handoff = lazy(() =>
+    import('@/pages/auth').then((m) => ({ default: m.Handoff })),
+);
 
 // ─── Onboarding ───────────────────────────────────────────────────────────────
 // The guard stays eager — it is what decides whether any of this is needed, and
@@ -106,6 +114,9 @@ export const Analytics = lazy(() =>
 );
 export const Notifications = lazy(() =>
     import('@/pages/Notifications').then((m) => ({ default: m.Notifications })),
+);
+export const AssistantAlerts = lazy(() =>
+    import('@/pages/AssistantAlerts').then((m) => ({ default: m.AssistantAlerts })),
 );
 export const Settings = lazy(() =>
     import('@/pages/Settings').then((m) => ({ default: m.Settings })),

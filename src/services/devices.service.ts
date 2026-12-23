@@ -1,4 +1,5 @@
 import { api } from './api';
+import { ApiError } from '@/types/api';
 import { devicePlatform } from '@/platform/push';
 import type { DevicePlatform } from '@/types/notifications.types';
 
@@ -27,7 +28,20 @@ export async function registerDevice(
   platform: DevicePlatform = devicePlatform,
   userAgent: string | undefined = typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
 ): Promise<RegisterDeviceResponse> {
-  return api.post<RegisterDeviceResponse>(BASE, { token, platform, userAgent });
+  // `app: "vendor"` (team accounts, O-2): this device gets only the pushes
+  // meant for the vendor app — never another workspace's, and a team member's
+  // phone never the owner-only ones (the Wi-Vendor assistant alerts). Without
+  // it the token keeps the old "every push for this person" behaviour.
+  try {
+    return await api.post<RegisterDeviceResponse>(BASE, { token, platform, userAgent, app: 'vendor' });
+  } catch (err) {
+    // A server from before team accounts may refuse the field it does not
+    // know; register the old way rather than not at all.
+    if (err instanceof ApiError && err.code === 'VALIDATION_ERROR') {
+      return api.post<RegisterDeviceResponse>(BASE, { token, platform, userAgent });
+    }
+    throw err;
+  }
 }
 
 /** Unregister an FCM token (call on logout). Idempotent — unknown tokens succeed. */

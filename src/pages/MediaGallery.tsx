@@ -115,6 +115,8 @@ import { useIsProvider } from '@/hooks/use-vendor-kind';
 import { UploadSourceSheet } from '@/components/common/UploadSourceSheet';
 import { nativeMediaAvailable } from '@/platform/media';
 import { downloadFile } from '@/platform/filesystem';
+import { NoAccess } from '@/components/common/NoAccess';
+import { isFileLibraryForbidden, useTeamContext } from '@/team/team-context';
 import type {
   ApiFile,
   ApiFileDetail,
@@ -467,7 +469,26 @@ interface MediaDesktopCache {
   viewMode: 'grid' | 'list';
 }
 
+/**
+ * The media library page — closed to a team member without an editor key.
+ *
+ * Owner decision O-25: staff can always UPLOAD where their work needs it (a
+ * product, the store page, a ticket), but listing, viewing, renaming and
+ * deleting library files needs `catalog.manage`, `store.edit` or
+ * `listings.manage`. The menu already hides this page from them; a link or a
+ * notification can still land here, so the page says "You don't have access"
+ * — and the same if the server refuses mid-session (roles changed). Never a
+ * sign-out. Owners are unaffected.
+ */
 export function MediaGallery() {
+  const { canUseFileLibrary } = useTeamContext();
+  const [forbidden, setForbidden] = useState(false);
+  const onForbidden = useCallback(() => setForbidden(true), []);
+  if (!canUseFileLibrary || forbidden) return <NoAccess body="media.noAccess.body" />;
+  return <MediaLibraryScreen onForbidden={onForbidden} />;
+}
+
+function MediaLibraryScreen({ onForbidden }: { onForbidden: () => void }) {
   const { t } = useTranslation();
   const isProvider = useIsProvider();
   const fmt = useFormatters();
@@ -536,11 +557,12 @@ export function MediaGallery() {
         setDetailCache((prev) => ({ ...prev, ...map }));
       }
     } catch (err) {
-      apiError.toast(err, { fallbackKey: 'media.errors.loadFailed' });
+      if (isFileLibraryForbidden(err)) onForbidden();
+      else apiError.toast(err, { fallbackKey: 'media.errors.loadFailed' });
     } finally {
       setLoading(false);
     }
-  }, [page, activeCategory, provider, apiError]);
+  }, [page, activeCategory, provider, apiError, onForbidden]);
 
   useScrollRestoration('media');
 
@@ -584,6 +606,9 @@ export function MediaGallery() {
         limit,
         category: activeCategory,
         provider: provider === 'all' ? undefined : provider,
+      }).catch((err: unknown) => {
+        if (isFileLibraryForbidden(err)) onForbidden();
+        throw err;
       });
       if (res.storage) setStorage(res.storage);
       const ids = res.files.map((f) => f.id);
@@ -601,7 +626,7 @@ export function MediaGallery() {
         totalPages: res.pagination.pages,
       };
     },
-    [activeCategory, provider],
+    [activeCategory, provider, onForbidden],
   );
 
   const infinite = useInfiniteList<ApiFile>({

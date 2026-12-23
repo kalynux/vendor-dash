@@ -112,6 +112,12 @@ export const PROVIDER_QUICK_ACTIONS: QuickAction[] = [
   },
 ];
 
-export function quickActionsFor(kind: VendorKind): QuickAction[] {
-  return kind === 'provider' ? PROVIDER_QUICK_ACTIONS : QUICK_ACTIONS;
+export function quickActionsFor(
+  kind: VendorKind,
+  { fileLibrary = true }: { fileLibrary?: boolean } = {},
+): QuickAction[] {
+  const actions = kind === 'provider' ? PROVIDER_QUICK_ACTIONS : QUICK_ACTIONS;
+  // "Upload media" opens the library page, which a team member without an
+  // editor key cannot reach (O-25).
+  return fileLibrary ? actions : actions.filter((action) => action.route !== 'media');
 }

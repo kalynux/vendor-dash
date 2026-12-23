@@ -49,7 +49,14 @@ if (firebaseConfig.apiKey) {
 // Deep-link when the user clicks the OS notification.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || '/';
+  const data = event.notification.data || {};
+  // A Vendor Tools alert carries no `url`, only its id: open its screen
+  // (src/lib/assistant-alerts.ts → assistantAlertRoute, kept in step by hand).
+  const alertUrl =
+    data.aggregateType === 'assistant_alert'
+      ? '/dashboard/assistant' + (data.aggregateId ? '?view=' + encodeURIComponent(data.aggregateId) : '')
+      : null;
+  const url = data.url || alertUrl || '/';
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {

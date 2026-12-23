@@ -34,6 +34,7 @@ import agency from './agency';
 import aiCopy from './aiCopy';
 import referrals from './referrals';
 import listings from './listings';
+import assistantAlerts from './assistantAlerts';
 
 export const fr: DeepPartial<Messages> = {
     auth,
@@ -60,6 +61,7 @@ export const fr: DeepPartial<Messages> = {
     aiCopy,
     referrals,
     listings,
+    assistantAlerts,
 };
 
 export default fr;

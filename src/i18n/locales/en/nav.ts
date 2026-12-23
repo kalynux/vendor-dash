@@ -22,6 +22,8 @@ export const nav = {
         transactions: 'Transactions',
         analytics: 'Analytics',
         notifications: 'Notifications',
+        /** The WhatsApp assistant's alerts (Vendor Tools). Owner only. */
+        assistantAlerts: 'Assistant alerts',
         tickets: 'Tickets',
         agency: 'Agency',
         connection: 'Connection',

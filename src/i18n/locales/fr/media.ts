@@ -11,6 +11,10 @@ export const media = {
         filtered: 'Aucun fichier ne correspond à vos filtres.',
     },
 
+    noAccess: {
+        body: 'Votre rôle n’inclut pas la bibliothèque de fichiers. Vous pouvez toujours ajouter des photos et des fichiers là où vous travaillez — sur un produit, la page de votre boutique ou un ticket.',
+    },
+
     upload: {
         title: 'Envoyer des fichiers',
         dropzone: 'Glissez vos fichiers ici, ou cliquez pour parcourir',
@@ -195,6 +199,9 @@ export const media = {
         totalFiles: plural({ one: '{{count}} au total', other: '{{count}} au total' }),
         kindNotAllowed:
             '{{kind}} ne peut pas être utilisé ici — seuls les fichiers {{allowed}} sont acceptés.',
+        uploadOnlyTitle: 'Ajouter un fichier',
+        uploadOnlyHint: 'Envoyez-le depuis votre téléphone ou votre ordinateur. Il est ajouté ici tout de suite.',
+        uploadOnlyWrongKind: 'Ce fichier ne peut pas être utilisé ici — seuls les fichiers {{allowed}} sont acceptés.',
         sizeMin: 'Min',
         sizeMax: 'Max',
         sizeAny: 'Indifférent',

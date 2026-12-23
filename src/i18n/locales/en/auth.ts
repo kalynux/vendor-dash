@@ -162,6 +162,65 @@ export const auth = {
         description: 'Please log in via the main site to access your vendor dashboard.',
         goToLogin: 'Go to login',
     },
+
+    /**
+     * Team accounts: one person can work in several shops — their own, and
+     * others as a team member. The picker after sign-in and the header switcher.
+     * "Shop" in the words, never "workspace": this app only lists shops.
+     */
+    workspaces: {
+        title: 'Where do you want to work?',
+        subtitle: 'Your account works in more than one shop. Choose one to open.',
+        switchTitle: 'Switch shop',
+        switchSubtitle: 'Choose the shop to open.',
+        switchAction: 'Switch shop',
+        otherAccount: 'Sign in with another account',
+        backToDashboard: 'Back to the dashboard',
+        ownShop: 'Your shop',
+        teamMember: 'Team member',
+        unnamed: 'Shop without a name',
+        current: 'Open now',
+        empty: 'There is no shop to open here.',
+        ticketExpired: 'That took too long. Please sign in again.',
+        chooseFailed: 'Could not open that shop. Please sign in again.',
+        switchFailed: 'Could not open that shop. Please try again.',
+        loadFailed: 'Could not load your shops.',
+        /** A handoff to an app the server has no address for. `{{app}}` is one of `apps`. */
+        openOtherApp: 'This one opens in the {{app}}. Open it there.',
+        apps: {
+            customer: 'Wi-Mall website',
+            vendor: 'Wi-Vendor app',
+            agency: 'agency app',
+            agent: 'agent app',
+        },
+        /** Second line of a shop that cannot be opened now. */
+        unavailable: {
+            suspended: 'Your access is paused',
+            businessSuspended: 'This shop is suspended',
+            businessUnavailable: 'This business is unavailable right now',
+        },
+    },
+
+    /** Why the person is on the sign-in screen — see `SignedOutNoticeBanner`. */
+    notice: {
+        vendorSuspended:
+            'This shop has been suspended, so the dashboard is unavailable. Contact support to have it reviewed.',
+        businessUnavailable: 'This business is unavailable right now',
+        seatSuspended: 'The owner has paused your access to this shop.',
+        seatRemoved: 'You are no longer on this shop’s team.',
+        otherWorkspacesHint: 'Your other shops still work. Sign in again to choose one.',
+        shopperAccount: 'Your account is now a shopper account on Wi-Mall',
+        shopperAccountHint:
+            'Sign in on the Wi-Mall website to shop. If you work for a delivery agency, the website takes you there.',
+        goToStorefront: 'Go to Wi-Mall',
+        noWorkspace: 'There is no shop on this account yet.',
+    },
+
+    /** `/auth/handoff` — arriving from the main site or another app with a short code. */
+    handoff: {
+        opening: 'Opening your shop…',
+        failed: 'That link has expired. Please sign in again.',
+    },
 } as const;
 
 export default auth;

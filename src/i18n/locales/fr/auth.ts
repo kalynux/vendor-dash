@@ -162,6 +162,56 @@ export const auth = {
             'Veuillez vous connecter via le site principal pour accéder à votre tableau de bord vendeur.',
         goToLogin: 'Aller à la connexion',
     },
+
+    workspaces: {
+        title: 'Où voulez-vous travailler ?',
+        subtitle: 'Votre compte travaille dans plus d’une boutique. Choisissez celle à ouvrir.',
+        switchTitle: 'Changer de boutique',
+        switchSubtitle: 'Choisissez la boutique à ouvrir.',
+        switchAction: 'Changer de boutique',
+        otherAccount: 'Se connecter avec un autre compte',
+        backToDashboard: 'Retour au tableau de bord',
+        ownShop: 'Votre boutique',
+        teamMember: 'Membre de l’équipe',
+        unnamed: 'Boutique sans nom',
+        current: 'Ouverte',
+        empty: 'Aucune boutique à ouvrir ici.',
+        ticketExpired: 'Cela a pris trop de temps. Veuillez vous reconnecter.',
+        chooseFailed: 'Impossible d’ouvrir cette boutique. Veuillez vous reconnecter.',
+        switchFailed: 'Impossible d’ouvrir cette boutique. Veuillez réessayer.',
+        loadFailed: 'Impossible de charger vos boutiques.',
+        openOtherApp: 'Celle-ci s’ouvre dans {{app}}. Ouvrez-la là-bas.',
+        apps: {
+            customer: 'le site Wi-Mall',
+            vendor: 'l’application Wi-Vendor',
+            agency: 'l’application agence',
+            agent: 'l’application livreur',
+        },
+        unavailable: {
+            suspended: 'Votre accès est en pause',
+            businessSuspended: 'Cette boutique est suspendue',
+            businessUnavailable: 'Cette entreprise est indisponible pour le moment',
+        },
+    },
+
+    notice: {
+        vendorSuspended:
+            'Cette boutique a été suspendue, le tableau de bord est donc indisponible. Contactez le support pour un réexamen.',
+        businessUnavailable: 'Cette entreprise est indisponible pour le moment',
+        seatSuspended: 'Le propriétaire a mis en pause votre accès à cette boutique.',
+        seatRemoved: 'Vous ne faites plus partie de l’équipe de cette boutique.',
+        otherWorkspacesHint: 'Vos autres boutiques fonctionnent toujours. Reconnectez-vous pour en choisir une.',
+        shopperAccount: 'Votre compte est désormais un compte acheteur sur Wi-Mall',
+        shopperAccountHint:
+            'Connectez-vous sur le site Wi-Mall pour faire vos achats. Si vous travaillez pour une agence de livraison, le site vous y emmène.',
+        goToStorefront: 'Aller sur Wi-Mall',
+        noWorkspace: 'Ce compte n’a pas encore de boutique.',
+    },
+
+    handoff: {
+        opening: 'Ouverture de votre boutique…',
+        failed: 'Ce lien a expiré. Veuillez vous reconnecter.',
+    },
 } as const;
 
 export default auth;
