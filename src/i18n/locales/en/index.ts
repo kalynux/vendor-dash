@@ -34,6 +34,7 @@ import aiCopy from './aiCopy';
 import referrals from './referrals';
 import listings from './listings';
 import assistantAlerts from './assistantAlerts';
+import teamSeat from './teamSeat';
 
 export const en = {
     auth,
@@ -61,6 +62,7 @@ export const en = {
     referrals,
     listings,
     assistantAlerts,
+    teamSeat,
 } as const;
 
 export default en;

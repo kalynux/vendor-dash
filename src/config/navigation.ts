@@ -40,6 +40,8 @@ import {
 } from 'lucide-react';
 
 import type { TranslationKey } from '@/i18n';
+import { ACCESS, allows, type Access } from '@/team/access';
+import type { TeamContextValue } from '@/team/team-context';
 import type { VendorKind } from '@/lib/vendorKind';
 
 /**
@@ -77,6 +79,8 @@ export interface NavChild {
   path: string;
   badge?: NavBadge;
   disabled?: boolean;
+  /** What a team member must hold to see it (`@/team/access`). None = everyone. */
+  access?: Access;
 }
 
 export interface NavItem {
@@ -87,6 +91,11 @@ export interface NavItem {
   path: string;
   badge?: NavBadge;
   disabled?: boolean;
+  /**
+   * What a team member must hold to see it. A parent with children needs no
+   * entry of its own: it shows while any child does, and opens the first one.
+   */
+  access?: Access;
   children?: NavChild[];
 }
 
@@ -101,14 +110,15 @@ const ASSISTANT_NAV_ITEM: NavItem = {
   path: '/dashboard/assistant',
   icon: BotMessageSquare,
   badge: 'assistant',
+  access: ACCESS.owner,
 };
 
 // ─── Top group (scrolls) ──────────────────────────────────────────────────────
 
 export const PRIMARY_NAV: NavItem[] = [
   { id: 'overview', labelKey: 'nav.items.overview', path: '/dashboard', icon: LayoutDashboard },
-  { id: 'orders', labelKey: 'nav.items.orders', path: '/dashboard/orders', icon: ShoppingCart, badge: 'orders' },
-  { id: 'products', labelKey: 'nav.items.products', path: '/dashboard/products', icon: Package },
+  { id: 'orders', labelKey: 'nav.items.orders', path: '/dashboard/orders', icon: ShoppingCart, badge: 'orders', access: ACCESS.orders },
+  { id: 'products', labelKey: 'nav.items.products', path: '/dashboard/products', icon: Package, access: ACCESS.products },
   {
     id: 'inventory',
     labelKey: 'nav.items.inventory',
@@ -117,13 +127,13 @@ export const PRIMARY_NAV: NavItem[] = [
     // Labelled from `inventory.tabs.*` rather than `nav.items.*`: the page header
     // and the mobile pill strip read the same keys, so the three can't drift.
     children: [
-      { id: 'inventory-alerts', labelKey: 'inventory.tabs.alerts', path: '/dashboard/inventory/alerts', icon: AlertTriangle },
-      { id: 'inventory-reservations', labelKey: 'inventory.tabs.reservations', path: '/dashboard/inventory/reservations', icon: Lock },
-      { id: 'inventory-history', labelKey: 'inventory.tabs.history', path: '/dashboard/inventory/history', icon: History },
-      { id: 'inventory-requests', labelKey: 'inventory.tabs.requests', path: '/dashboard/inventory/requests', icon: PackageSearch },
+      { id: 'inventory-alerts', labelKey: 'inventory.tabs.alerts', path: '/dashboard/inventory/alerts', icon: AlertTriangle, access: ACCESS.inventory },
+      { id: 'inventory-reservations', labelKey: 'inventory.tabs.reservations', path: '/dashboard/inventory/reservations', icon: Lock, access: ACCESS.inventory },
+      { id: 'inventory-history', labelKey: 'inventory.tabs.history', path: '/dashboard/inventory/history', icon: History, access: ACCESS.inventory },
+      { id: 'inventory-requests', labelKey: 'inventory.tabs.requests', path: '/dashboard/inventory/requests', icon: PackageSearch, access: ACCESS.inventory },
       // Warehousing rent an agency charges for holding stock — NOT the plan's
       // media-storage quota, which lives on Account › Billing under the same word.
-      { id: 'inventory-invoices', labelKey: 'inventory.tabs.invoices', path: '/dashboard/inventory/invoices', icon: Receipt },
+      { id: 'inventory-invoices', labelKey: 'inventory.tabs.invoices', path: '/dashboard/inventory/invoices', icon: Receipt, access: ACCESS.storageInvoices },
     ],
   },
   {
@@ -132,29 +142,29 @@ export const PRIMARY_NAV: NavItem[] = [
     path: '/dashboard/services',
     icon: CalendarClock,
     children: [
-      { id: 'services', labelKey: 'nav.items.services', path: '/dashboard/services', icon: CalendarClock },
-      { id: 'appointments', labelKey: 'nav.items.appointments', path: '/dashboard/services/appointments', icon: CalendarDays },
-      { id: 'calendar', labelKey: 'nav.items.calendar', path: '/dashboard/services/calendar', icon: CalendarCheck },
+      { id: 'services', labelKey: 'nav.items.services', path: '/dashboard/services', icon: CalendarClock, access: ACCESS.services },
+      { id: 'appointments', labelKey: 'nav.items.appointments', path: '/dashboard/services/appointments', icon: CalendarDays, access: ACCESS.bookings },
+      { id: 'calendar', labelKey: 'nav.items.calendar', path: '/dashboard/services/calendar', icon: CalendarCheck, access: ACCESS.bookings },
     ],
   },
-  { id: 'media', labelKey: 'nav.items.media', path: '/dashboard/media', icon: ImageIcon },
-  { id: 'customers', labelKey: 'nav.items.customers', path: '/dashboard/customers', icon: Users },
-  { id: 'transactions', labelKey: 'nav.items.transactions', path: '/dashboard/transactions', icon: Receipt },
-  { id: 'analytics', labelKey: 'nav.items.analytics', path: '/dashboard/analytics', icon: BarChart3 },
+  { id: 'media', labelKey: 'nav.items.media', path: '/dashboard/media', icon: ImageIcon, access: ACCESS.files },
+  { id: 'customers', labelKey: 'nav.items.customers', path: '/dashboard/customers', icon: Users, access: ACCESS.customers },
+  { id: 'transactions', labelKey: 'nav.items.transactions', path: '/dashboard/transactions', icon: Receipt, access: ACCESS.money },
+  { id: 'analytics', labelKey: 'nav.items.analytics', path: '/dashboard/analytics', icon: BarChart3, access: ACCESS.analytics },
   { id: 'notifications', labelKey: 'nav.items.notifications', path: '/dashboard/notifications', icon: Bell, badge: 'notifications' },
   ASSISTANT_NAV_ITEM,
-  { id: 'tickets', labelKey: 'nav.items.tickets', path: '/dashboard/tickets', icon: Ticket },
+  { id: 'tickets', labelKey: 'nav.items.tickets', path: '/dashboard/tickets', icon: Ticket, access: ACCESS.tickets },
   {
     id: 'agency',
     labelKey: 'nav.items.agency',
     path: '/dashboard/agency',
     icon: Truck,
     children: [
-      { id: 'agency-connection', labelKey: 'nav.items.connection', path: '/dashboard/agency/connections', icon: Link2 },
-      { id: 'agency-browse', labelKey: 'nav.items.browse', path: '/dashboard/agency/browse', icon: Search },
+      { id: 'agency-connection', labelKey: 'nav.items.connection', path: '/dashboard/agency/connections', icon: Link2, access: ACCESS.agencyConnections },
+      { id: 'agency-browse', labelKey: 'nav.items.browse', path: '/dashboard/agency/browse', icon: Search, access: ACCESS.agencyConnections },
       // Deliveries this vendor has rated. Read-only and write-once — the rating
       // itself is submitted from the order, not from here.
-      { id: 'agency-reviews', labelKey: 'nav.items.deliveryReviews', path: '/dashboard/agency/reviews', icon: Star },
+      { id: 'agency-reviews', labelKey: 'nav.items.deliveryReviews', path: '/dashboard/agency/reviews', icon: Star, access: ACCESS.deliveryReviews },
     ],
   },
 ];
@@ -175,12 +185,12 @@ export const FOOTER_NAV: NavItem[] = [
     children: [
       { id: 'account-profile', labelKey: 'nav.items.profile', path: '/dashboard/account/profile', icon: User },
       { id: 'account-store', labelKey: 'nav.items.store', path: '/dashboard/account/store', icon: Store },
-      { id: 'account-addresses', labelKey: 'nav.items.addresses', path: '/dashboard/account/addresses', icon: MapPin },
-      { id: 'account-verification', labelKey: 'nav.items.verification', path: '/dashboard/account/verification', icon: ShieldCheck, badge: 'verification' },
+      { id: 'account-addresses', labelKey: 'nav.items.addresses', path: '/dashboard/account/addresses', icon: MapPin, access: ACCESS.addresses },
+      { id: 'account-verification', labelKey: 'nav.items.verification', path: '/dashboard/account/verification', icon: ShieldCheck, badge: 'verification', access: ACCESS.owner },
       { id: 'account-security', labelKey: 'nav.items.security', path: '/dashboard/account/security', icon: Shield, disabled: false },
-      { id: 'account-billing', labelKey: 'nav.items.billing', path: '/dashboard/account/billing', icon: CreditCard },
-      { id: 'account-payout', labelKey: 'nav.items.payout', path: '/dashboard/account/payout', icon: Wallet },
-      { id: 'account-referrals', labelKey: 'nav.items.referrals', path: '/dashboard/account/referrals', icon: Gift },
+      { id: 'account-billing', labelKey: 'nav.items.billing', path: '/dashboard/account/billing', icon: CreditCard, access: ACCESS.billing },
+      { id: 'account-payout', labelKey: 'nav.items.payout', path: '/dashboard/account/payout', icon: Wallet, access: ACCESS.payouts },
+      { id: 'account-referrals', labelKey: 'nav.items.referrals', path: '/dashboard/account/referrals', icon: Gift, access: ACCESS.owner },
     ],
   },
   {
@@ -189,9 +199,9 @@ export const FOOTER_NAV: NavItem[] = [
     path: '/dashboard/settings',
     icon: Settings,
     children: [
-      { id: 'settings-policies', labelKey: 'nav.items.policies', path: '/dashboard/settings/policies', icon: ScrollText },
-      { id: 'settings-notifications', labelKey: 'nav.items.notifications', path: '/dashboard/settings/notifications', icon: Bell },
-      { id: 'settings-preferences', labelKey: 'nav.items.preferences', path: '/dashboard/settings/preferences', icon: SlidersHorizontal },
+      { id: 'settings-policies', labelKey: 'nav.items.policies', path: '/dashboard/settings/policies', icon: ScrollText, access: ACCESS.policies },
+      { id: 'settings-notifications', labelKey: 'nav.items.notifications', path: '/dashboard/settings/notifications', icon: Bell, access: ACCESS.owner },
+      { id: 'settings-preferences', labelKey: 'nav.items.preferences', path: '/dashboard/settings/preferences', icon: SlidersHorizontal, access: ACCESS.preferences },
     ],
   },
 ];
@@ -207,14 +217,14 @@ export const ALL_NAV: NavItem[] = [...PRIMARY_NAV, ...FOOTER_NAV];
 // Referrals are left out on purpose (owner's call, 2026-11-08).
 
 export const PROVIDER_PRIMARY_NAV: NavItem[] = [
-  { id: 'listings', labelKey: 'nav.items.listings', path: '/dashboard/listings', icon: Megaphone },
-  { id: 'leads', labelKey: 'nav.items.leads', path: '/dashboard/leads', icon: Inbox },
-  { id: 'credits', labelKey: 'nav.items.plansCredits', path: '/dashboard/account/billing', icon: Coins },
-  { id: 'transactions', labelKey: 'nav.items.creditHistory', path: '/dashboard/transactions', icon: Receipt },
-  { id: 'media', labelKey: 'nav.items.photos', path: '/dashboard/media', icon: ImageIcon },
+  { id: 'listings', labelKey: 'nav.items.listings', path: '/dashboard/listings', icon: Megaphone, access: ACCESS.listings },
+  { id: 'leads', labelKey: 'nav.items.leads', path: '/dashboard/leads', icon: Inbox, access: ACCESS.leads },
+  { id: 'credits', labelKey: 'nav.items.plansCredits', path: '/dashboard/account/billing', icon: Coins, access: ACCESS.billing },
+  { id: 'transactions', labelKey: 'nav.items.creditHistory', path: '/dashboard/transactions', icon: Receipt, access: ACCESS.money },
+  { id: 'media', labelKey: 'nav.items.photos', path: '/dashboard/media', icon: ImageIcon, access: ACCESS.files },
   { id: 'notifications', labelKey: 'nav.items.notifications', path: '/dashboard/notifications', icon: Bell, badge: 'notifications' },
   ASSISTANT_NAV_ITEM,
-  { id: 'tickets', labelKey: 'nav.items.tickets', path: '/dashboard/tickets', icon: Ticket },
+  { id: 'tickets', labelKey: 'nav.items.tickets', path: '/dashboard/tickets', icon: Ticket, access: ACCESS.tickets },
 ];
 
 export const PROVIDER_FOOTER_NAV: NavItem[] = [
@@ -226,7 +236,7 @@ export const PROVIDER_FOOTER_NAV: NavItem[] = [
     badge: 'verification',
     children: [
       { id: 'account-profile', labelKey: 'nav.items.profile', path: '/dashboard/account/profile', icon: User },
-      { id: 'account-verification', labelKey: 'nav.items.verification', path: '/dashboard/account/verification', icon: ShieldCheck, badge: 'verification' },
+      { id: 'account-verification', labelKey: 'nav.items.verification', path: '/dashboard/account/verification', icon: ShieldCheck, badge: 'verification', access: ACCESS.owner },
       { id: 'account-security', labelKey: 'nav.items.security', path: '/dashboard/account/security', icon: Shield },
     ],
   },
@@ -236,8 +246,8 @@ export const PROVIDER_FOOTER_NAV: NavItem[] = [
     path: '/dashboard/settings',
     icon: Settings,
     children: [
-      { id: 'settings-listings', labelKey: 'nav.items.listingSettings', path: '/dashboard/settings/listings', icon: SlidersHorizontal },
-      { id: 'settings-notifications', labelKey: 'nav.items.notifications', path: '/dashboard/settings/notifications', icon: Bell },
+      { id: 'settings-listings', labelKey: 'nav.items.listingSettings', path: '/dashboard/settings/listings', icon: SlidersHorizontal, access: ACCESS.listings },
+      { id: 'settings-notifications', labelKey: 'nav.items.notifications', path: '/dashboard/settings/notifications', icon: Bell, access: ACCESS.owner },
     ],
   },
 ];
@@ -258,6 +268,30 @@ export function navFor(
   // A team member: the assistant alerts are the owner's.
   if (!assistantAlerts) hidden.add('assistant');
   return { primary: nav.primary.filter((item) => !hidden.has(item.id)), footer: nav.footer };
+}
+
+/**
+ * The menus as a team member sees them (owner: unchanged).
+ *
+ * Drops every item and child the session lacks (`access`, `@/team/access`).
+ * A parent with children stays while any child does, and its own `path` becomes
+ * the first child left — so tapping "Settings" never opens a tab the person
+ * would be refused. Badges ride along untouched.
+ */
+export function applyAccess(
+  nav: { primary: NavItem[]; footer: NavItem[] },
+  team: Pick<TeamContextValue, 'isOwner' | 'can'>,
+): { primary: NavItem[]; footer: NavItem[] } {
+  if (team.isOwner) return nav;
+  const filter = (items: NavItem[]): NavItem[] =>
+    items.flatMap((item) => {
+      if (!allows(item.access, team)) return [];
+      if (!item.children) return [item];
+      const children = item.children.filter((child) => allows(child.access, team));
+      if (children.length === 0) return [];
+      return [{ ...item, path: children[0].path, children }];
+    });
+  return { primary: filter(nav.primary), footer: filter(nav.footer) };
 }
 
 /**

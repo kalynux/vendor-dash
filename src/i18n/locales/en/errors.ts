@@ -340,6 +340,12 @@ export const errors = {
         assistantAlerts: {
             AUTH_TEAM_PERMISSION_FORBIDDEN: 'Only the owner can see these alerts',
         },
+        /** A team member's own seat: its settings, leaving it (api-doc/auth/workspaces.md). */
+        teamSeat: {
+            AUTH_WORKSPACE_UNAVAILABLE: 'Open this shop to change your settings in it.',
+            TEAM_MEMBER_NOT_FOUND: 'You’re no longer on this team.',
+            TEAM_MEMBER_STATUS_CONFLICT: 'You have already left this team.',
+        },
     },
 
     codes: {
@@ -412,6 +418,8 @@ export const errors = {
         AUTH_WORKSPACE_UNAVAILABLE: 'This shop can’t be opened right now.',
         AUTH_WORKSPACE_TICKET_INVALID: 'That took too long. Please sign in again.',
         AUTH_HANDOFF_CODE_INVALID: 'That link has expired. Please sign in again.',
+        TEAM_MEMBER_NOT_FOUND: 'This team member is no longer here.',
+        TEAM_MEMBER_STATUS_CONFLICT: 'This team member’s place has already changed. Refresh and try again.',
         /** WhatsApp assistant alerts (api-doc/n8n/vendor-tools/README.md § 3). */
         ASSISTANT_ALERT_NOT_FOUND: 'This alert is no longer here.',
         ASSISTANT_ALERT_CLOSED: 'This alert has already been answered or is over.',

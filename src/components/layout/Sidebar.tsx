@@ -13,7 +13,7 @@ import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AppLogo } from '@/components/layout/AppLogo';
 import { PlatformStatus } from '@/components/layout/PlatformStatus';
-import { navFor, type NavItem, type NavChild, type NavBadge } from '@/config/navigation';
+import { applyAccess, navFor, type NavItem, type NavChild, type NavBadge } from '@/config/navigation';
 import { useTeamContext } from '@/team/team-context';
 import { useVendorKind } from '@/hooks/use-vendor-kind';
 import { useOnboarding } from '@/onboarding/store/onboarding.store';
@@ -260,8 +260,10 @@ export function Sidebar() {
   const { store } = useStoreStore();
   const kind = useVendorKind();
   const isProvider = kind === 'provider';
-  const { canUseFileLibrary } = useTeamContext();
-  const nav = navFor(kind, { fileLibrary: canUseFileLibrary, assistantAlerts: showAssistantAlerts });
+  const team = useTeamContext();
+  const { canUseFileLibrary } = team;
+  // A team member sees only what their roles open (`@/team/access`).
+  const nav = applyAccess(navFor(kind, { fileLibrary: canUseFileLibrary, assistantAlerts: showAssistantAlerts }), team);
   const roleEntity = useOnboarding().session?.role_entity;
 
   // A provider has no store, so the top of the rail carries their own name and

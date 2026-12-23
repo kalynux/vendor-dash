@@ -226,6 +226,11 @@ export const errors = {
         assistantAlerts: {
             AUTH_TEAM_PERMISSION_FORBIDDEN: 'Seul le propriétaire peut voir ces alertes',
         },
+        teamSeat: {
+            AUTH_WORKSPACE_UNAVAILABLE: 'Ouvrez cette boutique pour y changer vos réglages.',
+            TEAM_MEMBER_NOT_FOUND: 'Vous ne faites plus partie de cette équipe.',
+            TEAM_MEMBER_STATUS_CONFLICT: 'Vous avez déjà quitté cette équipe.',
+        },
     },
 
     codes: {
@@ -291,6 +296,8 @@ export const errors = {
         AUTH_WORKSPACE_UNAVAILABLE: 'Cette boutique ne peut pas être ouverte pour le moment.',
         AUTH_WORKSPACE_TICKET_INVALID: 'Cela a pris trop de temps. Veuillez vous reconnecter.',
         AUTH_HANDOFF_CODE_INVALID: 'Ce lien a expiré. Veuillez vous reconnecter.',
+        TEAM_MEMBER_NOT_FOUND: 'Ce membre de l’équipe n’est plus là.',
+        TEAM_MEMBER_STATUS_CONFLICT: 'La place de ce membre a déjà changé. Actualisez et réessayez.',
         ASSISTANT_ALERT_NOT_FOUND: 'Cette alerte n’est plus disponible.',
         ASSISTANT_ALERT_CLOSED: 'Cette alerte a déjà reçu une réponse ou est terminée.',
         ASSISTANT_ALERT_BAD_TEXT: 'Écrivez une réponse de 1 à 700 caractères.',

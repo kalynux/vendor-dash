@@ -1,4 +1,5 @@
 import { useOnboarding } from '@/onboarding/store/onboarding.store';
+import { useTeamContext } from '@/team/team-context';
 
 /**
  * Does identity verification need the vendor's attention right now?
@@ -22,5 +23,7 @@ import { useOnboarding } from '@/onboarding/store/onboarding.store';
  */
 export function useKycNeedsAttention(): boolean {
   const { session } = useOnboarding();
-  return session?.role_entity?.kyc_details?.status === 'rejected';
+  // Identity verification is the owner's; a team member never badges for it.
+  const { isOwner } = useTeamContext();
+  return isOwner && session?.role_entity?.kyc_details?.status === 'rejected';
 }

@@ -58,6 +58,7 @@ import { ResponsiveModal } from '@/components/services/ResponsiveModal';
 import { DataCard, DataCardList } from '@/components/ui/data-card';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useRouteSwipe } from '@/hooks/use-route-swipe';
+import { ACCESS, useAllows, usePathAllowed } from '@/team/access';
 import { MobilePageHeader } from '@/components/layout/MobilePageHeader';
 import { SubPageHeader } from '@/components/layout/SubPageHeader';
 import { RefreshButton } from '@/components/common/RefreshButton';
@@ -1029,6 +1030,10 @@ export function Inventory() {
   const bumpCounts = useCallback(() => setCountsToken((n) => n + 1), []);
 
   const tab: InventoryTab | null = isValidTab(tabParam) ? tabParam : null;
+  // A team member: the stock totals need `inventory.manage`; the strip shows
+  // only the tabs their roles open (`@/team/access`).
+  const stockAccess = useAllows()(ACCESS.inventory);
+  const pathAllowed = usePathAllowed('seller');
 
   // Before the bare-path redirect below — a hook cannot sit behind an early
   // return. The sub-tab strip itself scrolls horizontally, and `useSwipeNavigate`
@@ -1045,7 +1050,7 @@ export function Inventory() {
    * figure off `meta` (and `meta.totalReserved`) without pulling a single row.
    */
   useEffect(() => {
-    if (!tab) return;
+    if (!tab || !stockAccess) return;
     let cancelled = false;
     // A vendor with no warehoused products has nothing to show in the third
     // tile, and a failed count is not worth a toast on a page that otherwise
@@ -1062,7 +1067,7 @@ export function Inventory() {
     return () => {
       cancelled = true;
     };
-  }, [tab, refreshToken, countsToken]);
+  }, [tab, refreshToken, countsToken, stockAccess]);
 
   const goToTab = useCallback(
     (next: InventoryTab) => navigate(`/dashboard/inventory/${next}`),
@@ -1115,7 +1120,7 @@ export function Inventory() {
   const mobileTabStrip = (
     <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <div className="flex w-max gap-2">
-        {VALID_TABS.map((value) => {
+        {VALID_TABS.filter((value) => pathAllowed(`/dashboard/inventory/${value}`)).map((value) => {
           const Icon = TAB_ICONS[value];
           const active = value === tab;
           const badge =
@@ -1232,14 +1237,14 @@ export function Inventory() {
           title={t(`inventory.tabs.${tab}` as TranslationKey)}
           description={t(`inventory.tabSubtitles.${tab}` as TranslationKey)}
           onRefresh={bumpRefresh}
-          actions={[
+          actions={stockAccess ? [
             {
               id: 'import',
               icon: Upload,
               label: t('inventory.bulk.importCsv'),
               onClick: () => setCsvOpen(true),
             },
-          ]}
+          ] : []}
           subheader={mobileTabStrip}
         />
         {csvDialog}
@@ -1259,7 +1264,7 @@ export function Inventory() {
           current={t(`inventory.tabs.${tab}` as TranslationKey)}
           description={t(`inventory.tabSubtitles.${tab}` as TranslationKey)}
         />
-        {importButton}
+        {stockAccess && importButton}
       </div>
 
       {csvDialog}

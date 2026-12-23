@@ -55,12 +55,23 @@ export function useTeamContext(): TeamContextValue {
   return useContext(TeamContextContext);
 }
 
-/** Build the value from a loaded context. Kept pure so the rule is in one place. */
+/**
+ * Build the value from a loaded context. Kept pure so the rule is in one place.
+ *
+ * `staffHint`: the session itself says it is a team member's (see
+ * `sessionIsStaff`). Until the context answers, such a session holds no key at
+ * all — so nothing that could only be refused is shown or fetched — instead of
+ * the owner default an owner needs to never see a screen flicker away.
+ */
 export function teamContextValue(
   context: TeamContext | null,
   workspaces: Workspace[] | null,
   ready = context !== null,
+  staffHint = false,
 ): TeamContextValue {
+  if (!context && staffHint) {
+    return { context, ready, isOwner: false, can: () => false, canUseFileLibrary: false, workspaces };
+  }
   if (!context || context.isOwner) {
     return { ...OWNER_DEFAULT, context, workspaces, ready };
   }

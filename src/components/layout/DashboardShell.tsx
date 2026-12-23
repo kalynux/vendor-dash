@@ -16,6 +16,7 @@ import { useUI } from '@/app-context';
 import { DeepLinkFallback } from '@/routes/DeepLinkFallback';
 import { useVendorKind } from '@/hooks/use-vendor-kind';
 import { PROVIDER_HOME, PROVIDER_TAB_PATHS } from '@/config/navigation';
+import { RouteAccessGate } from '@/team/RouteAccessGate';
 import {
     Account,
     AccountClosure,
@@ -128,6 +129,8 @@ export function DashboardShell() {
                             sidebar, header and tab bar painted. A boundary above the shell
                             would blank the whole screen on every navigation. */}
                         <Suspense fallback={<PageSkeleton />}>
+                            {/* A team member: only the screens their roles open (`@/team/access`). */}
+                            <RouteAccessGate>
                             {isProvider ? (
                             /* A service provider: their three sections plus the shared
                                ones. Every seller path falls through to the listings —
@@ -202,6 +205,7 @@ export function DashboardShell() {
                                 <Route path="*" element={<DeepLinkFallback stripDashboard />} />
                             </Routes>
                             )}
+                            </RouteAccessGate>
                         </Suspense>
                     </div>
                 </main>

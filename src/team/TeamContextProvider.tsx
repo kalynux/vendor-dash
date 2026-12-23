@@ -6,6 +6,7 @@ import { authService } from '@/services/auth.service';
 import { useBearerAuth } from '@/platform/env';
 import type { TeamContext, Workspace } from '@/types/workspace.types';
 import { TeamContextContext, teamContextValue } from './team-context';
+import { sessionIsStaff, setStaffSessionFlag } from './staff-session';
 
 /**
  * The workspace this tab started in. Module scope, so it outlives remounts and
@@ -36,6 +37,11 @@ export function TeamContextProvider({ children }: { children: ReactNode }) {
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
   // Answered or failed. A failure (an older server) reads as the owner.
   const [ready, setReady] = useState(false);
+  // Known from the session itself — before the context answers.
+  const staffHint = sessionIsStaff(session) === true;
+  // Set during render, not in an effect: the API layer reads it, and the
+  // first save a staff member makes may come before any effect has run.
+  setStaffSessionFlag(context ? !context.isOwner : staffHint);
 
   useEffect(() => {
     setContext(null);
@@ -80,6 +86,9 @@ export function TeamContextProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [sessionKey]);
 
-  const value = useMemo(() => teamContextValue(context, workspaces, ready), [context, workspaces, ready]);
+  const value = useMemo(
+    () => teamContextValue(context, workspaces, ready, staffHint),
+    [context, workspaces, ready, staffHint],
+  );
   return <TeamContextContext.Provider value={value}>{children}</TeamContextContext.Provider>;
 }

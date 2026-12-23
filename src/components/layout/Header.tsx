@@ -26,6 +26,7 @@ import { SignOutDialog } from '@/components/layout/SignOutDialog';
 import { GlobalSearch } from '@/components/layout/GlobalSearch';
 import { quickActionsFor, type QuickAction } from '@/config/quickActions';
 import { useTeamContext } from '@/team/team-context';
+import { ACCESS, useAllows } from '@/team/access';
 import { useVendorKind } from '@/hooks/use-vendor-kind';
 import { notificationRoute, notificationVisual, notificationTimeAgo } from '@/lib/notifications.utils';
 import { storePath, storefrontUrl } from '@/lib/storefront/urls';
@@ -60,7 +61,12 @@ export function Header() {
   // so the search box, the "My store" link and the seller's "+" items go.
   const isProvider = kind === 'provider';
   const { canUseFileLibrary, isOwner } = useTeamContext();
-  const quickActions = quickActionsFor(kind, { fileLibrary: canUseFileLibrary });
+  const allows = useAllows();
+  const quickActions = quickActionsFor(kind, { fileLibrary: canUseFileLibrary, allows });
+  // The search looks through orders, products and customers: a team member
+  // reading none of the three has nothing to search.
+  const canSearch = !isProvider
+    && (allows(ACCESS.orders) || allows(ACCESS.products) || allows(ACCESS.customers));
 
   // This is the *user* menu (it links to Profile), so for an owner it leads with
   // their personal identity — `avatar` + `display_name`, both still on the
@@ -86,7 +92,7 @@ export function Header() {
   // ⌘K / Ctrl+K from anywhere on the dashboard — the button has always
   // advertised it; nothing listened until now.
   useEffect(() => {
-    if (isProvider) return;
+    if (!canSearch) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -95,7 +101,7 @@ export function Header() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isProvider]);
+  }, [canSearch]);
 
   const handleQuickAction = (action: QuickAction) => {
     setIsSearchOpen(false);
@@ -122,7 +128,7 @@ export function Header() {
         <div className="h-full px-6 flex items-center justify-between">
           {/* Left - search */}
           <div className="flex items-center gap-4">
-            {!isProvider && (
+            {canSearch && (
             <Button
               variant="outline"
               className="h-9 gap-2 text-muted-foreground"
@@ -139,7 +145,8 @@ export function Header() {
 
           {/* Right - Actions */}
           <div className="flex items-center gap-3">
-            {/* Quick Actions */}
+            {/* Quick Actions — only when there is something to create. */}
+            {quickActions.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" className="h-9 w-9">
@@ -164,6 +171,7 @@ export function Header() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+            )}
 
             {/* Notifications */}
             <DropdownMenu>
@@ -292,7 +300,7 @@ export function Header() {
           reason this stopped calling the `useAuth()` shim. See SignOutDialog. */}
       <SignOutDialog open={logoutOpen} onOpenChange={setLogoutOpen} />
 
-      {!isProvider && <GlobalSearch open={isSearchOpen} onOpenChange={setIsSearchOpen} />}
+      {canSearch && <GlobalSearch open={isSearchOpen} onOpenChange={setIsSearchOpen} />}
     </>
   );
 }

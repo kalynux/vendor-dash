@@ -12,6 +12,7 @@ import {
 
 import type { TranslationKey } from '@/i18n';
 import type { VendorKind } from '@/lib/vendorKind';
+import { ACCESS, type Access } from '@/team/access';
 
 export interface QuickAction {
   id: string;
@@ -26,6 +27,8 @@ export interface QuickAction {
    * open its existing "create" sheet (e.g. Tickets → CreateTicketSheet).
    */
   intent?: 'create';
+  /** What a team member must hold to be offered it (`@/team/access`). */
+  access?: Access;
 }
 
 /**
@@ -39,6 +42,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     descriptionKey: 'nav.quickActions.addProductDescription',
     icon: Box,
     route: 'product-upload',
+    access: ACCESS.productEdit,
   },
   {
     id: 'create-order',
@@ -46,6 +50,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     descriptionKey: 'nav.quickActions.createOrderDescription',
     icon: ShoppingBag,
     route: 'orders',
+    access: ACCESS.orders,
   },
   {
     id: 'add-service',
@@ -54,6 +59,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     icon: CalendarClock,
     route: 'services',
     intent: 'create',
+    access: ACCESS.serviceEdit,
   },
   {
     id: 'new-ticket',
@@ -62,6 +68,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     icon: Ticket,
     route: 'tickets',
     intent: 'create',
+    access: ACCESS.tickets,
   },
   {
     id: 'add-customer',
@@ -69,6 +76,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     descriptionKey: 'nav.quickActions.addCustomerDescription',
     icon: UserPlus,
     route: 'customers',
+    access: ACCESS.customers,
   },
   {
     id: 'upload-media',
@@ -76,6 +84,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     descriptionKey: 'nav.quickActions.uploadMediaDescription',
     icon: ImageIcon,
     route: 'media',
+    access: ACCESS.files,
   },
 ];
 
@@ -87,6 +96,7 @@ export const PROVIDER_QUICK_ACTIONS: QuickAction[] = [
     descriptionKey: 'nav.quickActions.newListingDescription',
     icon: Megaphone,
     route: 'listings/new',
+    access: ACCESS.listings,
   },
   {
     id: 'buy-credits',
@@ -94,6 +104,7 @@ export const PROVIDER_QUICK_ACTIONS: QuickAction[] = [
     descriptionKey: 'nav.quickActions.buyCreditsDescription',
     icon: Coins,
     route: 'account/billing',
+    access: ACCESS.billing,
   },
   {
     id: 'new-ticket',
@@ -102,6 +113,7 @@ export const PROVIDER_QUICK_ACTIONS: QuickAction[] = [
     icon: Ticket,
     route: 'tickets',
     intent: 'create',
+    access: ACCESS.tickets,
   },
   {
     id: 'upload-photos',
@@ -109,15 +121,25 @@ export const PROVIDER_QUICK_ACTIONS: QuickAction[] = [
     descriptionKey: 'nav.quickActions.uploadPhotosDescription',
     icon: ImageIcon,
     route: 'media',
+    access: ACCESS.files,
   },
 ];
 
 export function quickActionsFor(
   kind: VendorKind,
-  { fileLibrary = true }: { fileLibrary?: boolean } = {},
+  {
+    fileLibrary = true,
+    allows,
+  }: {
+    fileLibrary?: boolean;
+    /** A team member is offered only what their roles open (`useAllows()`). */
+    allows?: (access: Access | undefined) => boolean;
+  } = {},
 ): QuickAction[] {
   const actions = kind === 'provider' ? PROVIDER_QUICK_ACTIONS : QUICK_ACTIONS;
   // "Upload media" opens the library page, which a team member without an
   // editor key cannot reach (O-25).
-  return fileLibrary ? actions : actions.filter((action) => action.route !== 'media');
+  return actions.filter(
+    (action) => (fileLibrary || action.route !== 'media') && (!allows || allows(action.access)),
+  );
 }

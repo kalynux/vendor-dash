@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { listDeliveryFeeProposals } from '@/services/delivery-fee-proposals.service';
+import { ACCESS, useAllows } from '@/team/access';
 
 /**
  * Delivery-fee proposals waiting for the vendor (2026-10-02).
@@ -54,10 +55,14 @@ function subscribe(listener: () => void) {
 
 /** The pending-proposal snapshot; fetches once when the first consumer mounts. */
 export function usePendingFeeProposals(): Snapshot {
+  // Fee proposals are delivery work (`delivery.manage`): a team member without
+  // it — an order handler, say — is never asked, and sees none.
+  const allowed = useAllows()(ACCESS.delivery);
   useEffect(() => {
-    void refreshPendingFeeProposals();
-  }, []);
-  return useSyncExternalStore(subscribe, () => snapshot, () => EMPTY);
+    if (allowed) void refreshPendingFeeProposals();
+  }, [allowed]);
+  const value = useSyncExternalStore(subscribe, () => snapshot, () => EMPTY);
+  return allowed ? value : EMPTY;
 }
 
 /** Forget the snapshot on sign-out, so the next vendor never sees it. */
