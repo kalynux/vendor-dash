@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { WORKSPACES_PATH } from '@/lib/signed-out-notice';
 import { useOnboarding } from '@/onboarding/store/onboarding.store';
@@ -86,9 +86,19 @@ export function TeamContextProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [sessionKey]);
 
+  // Kept outside the session effect so a screen can ask again (leaving a team
+  // from Profile). A failure keeps the list it had: nothing to correct with.
+  const refreshWorkspaces = useCallback(() => {
+    if (!sessionKey) return;
+    authService.listWorkspaces().then(
+      (list) => setWorkspaces(list.workspaces),
+      () => undefined,
+    );
+  }, [sessionKey]);
+
   const value = useMemo(
-    () => teamContextValue(context, workspaces, ready, staffHint),
-    [context, workspaces, ready, staffHint],
+    () => teamContextValue(context, workspaces, ready, staffHint, refreshWorkspaces),
+    [context, workspaces, ready, staffHint, refreshWorkspaces],
   );
   return <TeamContextContext.Provider value={value}>{children}</TeamContextContext.Provider>;
 }

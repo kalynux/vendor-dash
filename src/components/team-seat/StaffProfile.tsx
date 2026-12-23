@@ -22,6 +22,7 @@ import { useTeamContext } from '@/team/team-context';
 import type { TeamSeatSettings } from '@/types/team-seat.types';
 import { TeamMembershipsSection } from './TeamMembershipsSection';
 import { useTeamMemberships } from './use-team-memberships';
+import { useSeatLanguage } from '@/team/seat-language';
 
 /** Radix Select has no empty value: this one stands for `null`, "the shop's". */
 const SHOP = 'shop';
@@ -46,6 +47,7 @@ export function StaffProfile() {
   const { store } = useStoreStore();
   const { context, workspaces } = useTeamContext();
   const { list, failed, reload, drop } = useTeamMemberships(true);
+  const setSeatLanguage = useSeatLanguage((s) => s.set);
 
   const workspaceId = context?.workspaceId ?? null;
   const seat = list?.find((row) => row.workspaceId === workspaceId) ?? null;
@@ -84,6 +86,8 @@ export function StaffProfile() {
       const next = await teamMeService.updateSettings(changed);
       setSavedOverride(next);
       setDraft(next);
+      // The dashboard follows the seat's language too, not only the messages.
+      if (workspaceId) setSeatLanguage(workspaceId, next.language);
       toast.success(t('teamSeat.settings.saved'));
     } catch (err) {
       apiError.toast(err, { context: 'teamSeat', fallbackKey: 'teamSeat.settings.saveFailed' });

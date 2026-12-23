@@ -26,7 +26,7 @@ export default {
         info: 'These are only for you. The shop’s own settings stay as the owner set them.',
         notify: 'Send the shop’s alerts to me too',
         notifyHint: 'They also go to your own WhatsApp, Telegram or email, in the language below.',
-        language: 'Language of your messages',
+        language: 'Language',
         timezone: 'Your time zone',
         sameAsShop: 'Same as the shop',
         saved: 'Your settings are saved.',

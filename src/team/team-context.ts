@@ -38,7 +38,15 @@ export interface TeamContextValue {
    * with more than one, so an owner with one shop sees nothing new.
    */
   workspaces: Workspace[] | null;
+  /**
+   * Ask the server for the workspace list again — after something changed it
+   * from this tab (leaving a team), so the header switcher drops the shop at
+   * once instead of at the next page load.
+   */
+  refreshWorkspaces: () => void;
 }
+
+const NOOP = () => undefined;
 
 const OWNER_DEFAULT: TeamContextValue = {
   context: null,
@@ -47,6 +55,7 @@ const OWNER_DEFAULT: TeamContextValue = {
   can: () => true,
   canUseFileLibrary: true,
   workspaces: null,
+  refreshWorkspaces: NOOP,
 };
 
 export const TeamContextContext = createContext<TeamContextValue>(OWNER_DEFAULT);
@@ -68,12 +77,13 @@ export function teamContextValue(
   workspaces: Workspace[] | null,
   ready = context !== null,
   staffHint = false,
+  refreshWorkspaces: () => void = NOOP,
 ): TeamContextValue {
   if (!context && staffHint) {
-    return { context, ready, isOwner: false, can: () => false, canUseFileLibrary: false, workspaces };
+    return { context, ready, isOwner: false, can: () => false, canUseFileLibrary: false, workspaces, refreshWorkspaces };
   }
   if (!context || context.isOwner) {
-    return { ...OWNER_DEFAULT, context, workspaces, ready };
+    return { ...OWNER_DEFAULT, context, workspaces, ready, refreshWorkspaces };
   }
   const held = new Set(context.permissions ?? []);
   return {
@@ -83,6 +93,7 @@ export function teamContextValue(
     can: (permission) => held.has(permission),
     canUseFileLibrary: FILE_LIBRARY_KEYS.some((key) => held.has(key)),
     workspaces,
+    refreshWorkspaces,
   };
 }
 

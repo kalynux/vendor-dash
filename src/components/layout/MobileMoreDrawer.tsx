@@ -7,8 +7,8 @@ import { PlatformStatus } from '@/components/layout/PlatformStatus';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { nameInitials } from '@/components/customers/customer.constants';
-import { useAuth } from '@/app-context';
-import { useNotificationStore } from '@/store';
+import { useNotificationStore, useStoreStore } from '@/store';
+import { useOnboarding } from '@/onboarding/store/onboarding.store';
 import {
   applyAccess, navFor, PROVIDER_TAB_PATHS, type NavItem, type NavChild, type NavBadge,
 } from '@/config/navigation';
@@ -123,8 +123,9 @@ interface MobileMoreDrawerProps {
 }
 
 export function MobileMoreDrawer({ open, onOpenChange }: MobileMoreDrawerProps) {
-  const { user } = useAuth();
   const { t } = useTranslation();
+  const { store } = useStoreStore();
+  const roleEntity = useOnboarding().session?.role_entity;
   const navigate = useNavigate();
   const { unreadCount } = useNotificationStore();
   const kycNeedsAttention = useKycNeedsAttention();
@@ -150,6 +151,26 @@ export function MobileMoreDrawer({ open, onOpenChange }: MobileMoreDrawerProps) 
   const kind = useVendorKind();
   const team = useTeamContext();
   const { canUseFileLibrary, isOwner } = team;
+
+  // Same identity as the top bar's user menu (Header). An owner sees their own
+  // name and picture over the shop's name; a team member's `role_entity` is the
+  // owner's, so they see the shop over their own roles there. (`useAuth().user`
+  // is a placeholder and printed "Vendor · Vendor" for everyone.)
+  const isProvider = kind === 'provider';
+  const shopName = store?.name || t('nav.sidebar.defaultStoreName');
+  const leadWithStore = !isOwner && !isProvider;
+  const cardName = leadWithStore
+    ? shopName
+    : roleEntity?.display_name || (isProvider ? t('nav.header.provider') : shopName);
+  const cardPicture = leadWithStore
+    ? store?.logo?.url || null
+    : roleEntity?.avatar?.url || (isProvider ? null : store?.logo?.url) || null;
+  const roleLabels = team.context?.roleLabels ?? [];
+  const cardLine = !isOwner
+    ? roleLabels.join(', ') || t('auth.workspaces.teamMember')
+    : isProvider
+      ? t('nav.header.provider')
+      : `${shopName} · ${t('nav.header.vendor')}`;
   // A team member sees only what their roles open (`@/team/access`); the
   // Team item itself is the owner's only.
   const nav = applyAccess(
@@ -173,18 +194,14 @@ export function MobileMoreDrawer({ open, onOpenChange }: MobileMoreDrawerProps) 
             {/* Vendor profile card */}
             <div className="mx-4 mt-4 mb-4 p-4 bg-card rounded-xl border flex items-center gap-3">
               <Avatar className="w-12 h-12 flex-shrink-0">
-                {user?.avatar && <AvatarImage src={user.avatar} alt={user.name} className="object-cover" />}
+                {cardPicture && <AvatarImage src={cardPicture} alt={cardName} className="object-cover" />}
                 <AvatarFallback className="bg-primary/10 text-sm font-medium text-primary">
-                  {nameInitials(user?.name ?? '')}
+                  {nameInitials(cardName)}
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold truncate">{user?.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {kind === 'provider'
-                    ? t('nav.header.provider')
-                    : `${user?.name ?? t('nav.sidebar.defaultStoreName')} · ${t('nav.header.vendor')}`}
-                </p>
+                <p className="font-semibold truncate">{cardName}</p>
+                <p className="text-sm text-muted-foreground truncate">{cardLine}</p>
               </div>
               <Button
                 variant="ghost"

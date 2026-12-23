@@ -20,7 +20,7 @@ export default {
         info: 'Ils ne concernent que vous. Les réglages de la boutique restent ceux du propriétaire.',
         notify: 'M’envoyer aussi les alertes de la boutique',
         notifyHint: 'Elles arrivent aussi sur votre WhatsApp, Telegram ou e-mail, dans la langue ci-dessous.',
-        language: 'Langue de vos messages',
+        language: 'Langue',
         timezone: 'Votre fuseau horaire',
         sameAsShop: 'Comme la boutique',
         saved: 'Vos réglages sont enregistrés.',

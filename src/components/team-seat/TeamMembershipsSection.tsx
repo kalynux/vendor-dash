@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { SettingsSection } from '@/components/vendor-settings/SettingsSection';
 import { useApiError, useTranslation } from '@/i18n';
 import { teamMeService } from '@/services/team-me.service';
+import { useTeamContext } from '@/team/team-context';
 import type { TeamMembership } from '@/types/team-seat.types';
 
 function initials(name: string): string {
@@ -48,6 +49,7 @@ export function TeamMembershipsSection({
 }) {
   const { t } = useTranslation();
   const apiError = useApiError();
+  const { refreshWorkspaces } = useTeamContext();
   const [leaving, setLeaving] = useState<TeamMembership | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -62,6 +64,8 @@ export function TeamMembershipsSection({
       await teamMeService.leave(leaving.id);
       toast.success(t('teamSeat.teams.left', { shop: leaving.businessName }));
       onLeft(leaving.id);
+      // The header switcher lists the shop until its list is read again.
+      refreshWorkspaces();
       setLeaving(null);
     } catch (err) {
       apiError.toast(err, { context: 'teamSeat', fallbackKey: 'teamSeat.teams.leaveFailed' });
