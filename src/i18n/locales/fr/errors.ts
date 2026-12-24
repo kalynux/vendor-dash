@@ -495,7 +495,7 @@ export const errors = {
         ORDER_DELIVERY_AGENCY_NOT_FOUND: 'Cette agence de livraison est introuvable.',
         ORDER_ITEM_NOT_FOUND: 'Cet article de commande est introuvable.',
         ORDER_ITEM_NOT_REASSIGNABLE: 'Cet article est trop avancé pour être réattribué.',
-        ORDER_PART_ALREADY_DECIDED: 'Quelqu’un a déjà répondu pour cette partie de la commande.',
+        ORDER_PART_ALREADY_DECIDED: 'Cette partie est déjà décidée.',
         ORDER_PART_NOT_FOUND: 'Cette partie de la commande est introuvable.',
         ORDER_CANCEL_NEEDS_ALL_LOCATIONS:
             'Seule une personne qui couvre tous les emplacements de cette commande peut le faire. Confirmez plutôt votre partie.',

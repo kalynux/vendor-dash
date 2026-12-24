@@ -163,19 +163,32 @@ export function showLocationParts(order: Order): boolean {
   return parts.length > 1 || parts.some((part) => part.status === 'cannot_fulfil') || !coversEveryPart(order);
 }
 
+/** A part this session may answer on its own at all: theirs, explicit, on an order not frozen. */
+function isOwnPart(order: Order, part: OrderLocationPart): boolean {
+  return part.inScope && !part.implicit && part.id !== null && !isOrderFrozen(order);
+}
+
+/** Whether "Confirm my part" is on offer: a waiting part of an order still waiting to be confirmed. */
+export function canConfirmPart(order: Order, part: OrderLocationPart): boolean {
+  return isOwnPart(order, part) && part.status === 'pending' && order.status === 'pending';
+}
+
 /**
- * Whether this part is one the session may answer on its own: theirs, explicit,
- * still waiting, on an order still waiting to be confirmed.
+ * Whether "Can't send" is on offer (api-doc/vendor/orders.md § cannot-fulfil,
+ * 2026-12-24). Either a waiting part of a waiting order, or a part the PAYMENT
+ * confirmed (`decidedByUserId: null`) while the order is still being prepared.
+ * A part a person confirmed, and every part once anything has shipped, the
+ * server refuses with `409 ORDER_PART_ALREADY_DECIDED`.
  */
-export function isAnswerablePart(order: Order, part: OrderLocationPart): boolean {
-  return (
-    part.inScope &&
-    !part.implicit &&
-    part.id !== null &&
-    part.status === 'pending' &&
-    order.status === 'pending' &&
-    !isOrderFrozen(order)
-  );
+export function canDeclinePart(order: Order, part: OrderLocationPart): boolean {
+  if (!isOwnPart(order, part)) return false;
+  if (part.status === 'pending') return order.status === 'pending';
+  return isPaidConfirmedPart(order, part);
+}
+
+/** A part the payment confirmed on an order still being prepared — "Can't send" moves no money there. */
+export function isPaidConfirmedPart(order: Order, part: OrderLocationPart): boolean {
+  return part.status === 'confirmed' && part.decidedByUserId === null && order.status === 'processing';
 }
 
 /** The short line for an order list row, or `null` when there is nothing to say. */

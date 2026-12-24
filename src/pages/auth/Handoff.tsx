@@ -4,7 +4,7 @@ import { Loader2 } from 'lucide-react';
 
 import { AppLogo } from '@/components/layout/AppLogo';
 import { useApiError, useTranslation } from '@/i18n';
-import { HANDOFF_PATH, noticeForError, type SignedOutState } from '@/lib/signed-out-notice';
+import { HANDOFF_PATH, signedOutStateForError } from '@/lib/signed-out-notice';
 import { useOnboarding } from '@/onboarding/store/onboarding.store';
 import { useFollowOutcome } from './useWorkspaceOutcome';
 
@@ -44,9 +44,8 @@ export function Handoff() {
     redeemHandoff(code).then(follow, (err: unknown) => {
       // A known reason is shown on the sign-in page itself; anything else
       // (`AUTH_HANDOFF_CODE_INVALID` included — "that link has expired") as a toast.
-      const notice = noticeForError(err);
-      if (!notice) apiError.toast(err, { fallbackKey: 'auth.handoff.failed' });
-      const state: SignedOutState | undefined = notice ? { notice } : undefined;
+      const state = signedOutStateForError(err);
+      if (!state) apiError.toast(err, { fallbackKey: 'auth.handoff.failed' });
       navigate('/login', { replace: true, state });
     });
   }, [apiError, follow, navigate, redeemHandoff]);

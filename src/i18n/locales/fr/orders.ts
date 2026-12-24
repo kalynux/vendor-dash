@@ -601,6 +601,8 @@ export const orders = {
         declineTitle: 'Impossible d’envoyer cette partie ?',
         declineBody:
             'Indiquez pourquoi {{place}} ne peut pas envoyer sa partie. La commande reste en l’état jusqu’à la décision d’une personne qui couvre tous les emplacements.',
+        declineBodyPaid:
+            'Indiquez pourquoi {{place}} ne peut pas envoyer sa partie. Le client a déjà payé, et rien n’est remboursé par cette action. Une personne qui couvre tous les emplacements décide ensuite de la suite.',
         reasonLabel: 'Raison',
         reasonPlaceholder: 'Par exemple : en rupture de stock ici',
         reasonRequired: 'Indiquez pourquoi cette partie ne peut pas être envoyée.',
@@ -608,13 +610,15 @@ export const orders = {
         confirmedMine: 'Votre partie est confirmée',
         confirmedAll: 'Tous les emplacements ont confirmé. La commande est en préparation.',
         declined: 'Marquée comme impossible à envoyer',
-        alreadyDecided: 'Quelqu’un a déjà répondu pour cette partie. Voici la dernière version.',
+        alreadyDecided: 'Cette partie est déjà décidée.',
         gone: 'Cette partie ne vous revient plus. Voici la dernière version.',
         answerFailed: 'Votre réponse n’a pas pu être enregistrée. Veuillez réessayer.',
         notAllYours:
             'Vous répondez seulement pour vos emplacements. Confirmer, annuler ou rembourser toute la commande revient à une personne qui couvre tous les emplacements, comme le propriétaire ou un gérant.',
         blockedOwner:
             'Un emplacement ne peut pas envoyer sa partie. Vous pouvez confirmer toute la commande, changer d’agence de livraison ou l’annuler.',
+        blockedOwnerPaid:
+            'Un emplacement ne peut pas envoyer sa partie. Le client a déjà payé. Vous pouvez rembourser cette partie, changer d’agence de livraison ou annuler la commande.',
         wholeOrderOnly: 'Nécessite tous les emplacements de la commande',
         rowBlocked: 'Un emplacement ne peut pas envoyer',
         rowProgress: '{{done}}/{{total}} emplacements confirmés',

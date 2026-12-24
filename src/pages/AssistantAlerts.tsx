@@ -22,6 +22,7 @@ import {
   useAssistantAlertsRevision,
 } from '@/lib/assistant-alerts';
 import { openExternal } from '@/platform/browser';
+import { ApiError } from '@/types/api';
 import { assistantAlertsService } from '@/services/assistant-alerts.service';
 import { useTeamContext, isOwnerOnlyForbidden } from '@/team/team-context';
 import {
@@ -316,7 +317,8 @@ function AlertDetail({
   const [alert, setAlert] = useState<AssistantAlert | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: 'view' });
   const [busy, setBusy] = useState<string | null>(null);
-  const [noCredit, setNoCredit] = useState(false);
+  /** Set after `422 ASSISTANT_ALERT_NO_CREDIT`; `refillUrl` is where to top up, when the server sent one. */
+  const [noCredit, setNoCredit] = useState<{ refillUrl: string | null } | null>(null);
 
   // Latest callbacks without re-running the fetch on every parent render.
   const handlers = useRef({ onRead, onGone, onForbidden });
@@ -325,7 +327,7 @@ function AlertDetail({
   // Opening an alert reads it fresh, which is also what marks it read.
   useEffect(() => {
     setMode({ kind: 'view' });
-    setNoCredit(false);
+    setNoCredit(null);
     setBusy(null);
     if (!id) {
       setAlert(null);
@@ -359,7 +361,7 @@ function AlertDetail({
   const send = async (button: AssistantAlertButton, text?: string) => {
     if (!alert) return;
     setBusy(button.id);
-    setNoCredit(false);
+    setNoCredit(null);
     try {
       const answered = await assistantAlertsService.answer(alert.id, button.id, text);
       setAlert(answered);
@@ -385,7 +387,7 @@ function AlertDetail({
         toast.error(t('assistantAlerts.gone'));
         onGone(alert.id);
       } else if (code === 'ASSISTANT_ALERT_NO_CREDIT') {
-        setNoCredit(true);
+        setNoCredit({ refillUrl: refillUrlOf(err) });
       } else if (code === 'ASSISTANT_ALERT_BAD_TEXT' && mode.kind === 'edit') {
         setMode({ ...mode, error: t('errors.codes.ASSISTANT_ALERT_BAD_TEXT') });
       } else {
@@ -515,7 +517,18 @@ function AlertDetail({
           {noCredit && (
             <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm">
               <p>{t('errors.codes.ASSISTANT_ALERT_NO_CREDIT')}</p>
-              {linkButtons.map((b) => (
+              {/* The top-up page the server named (since 2026-12-24); else the alert's own links, as before. */}
+              {noCredit.refillUrl ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2 h-10 gap-2"
+                  onClick={() => void openExternal(noCredit.refillUrl!)}
+                >
+                  <ExternalLink className="size-4" />
+                  {t('assistantAlerts.topUp')}
+                </Button>
+              ) : linkButtons.map((b) => (
                 <Button key={b.id} variant="link" className="h-auto p-0 mt-1 gap-1" onClick={() => void openExternal(b.link!)}>
                   {b.label}
                   <ExternalLink className="size-3" />
@@ -538,6 +551,16 @@ function AlertDetail({
 function codeOf(err: unknown): string | undefined {
   const code = (err as { code?: unknown } | null)?.code;
   return typeof code === 'string' ? code : undefined;
+}
+
+/**
+ * `details.refillUrl` of an out-of-credit answer: the vendor's Vendor Tools page,
+ * where they top up. The server relays only an https address; anything else
+ * (or an older server that sends none) is `null`, and no "Top up" is shown.
+ */
+function refillUrlOf(err: unknown): string | null {
+  const url = err instanceof ApiError ? err.detailsObject?.refillUrl : undefined;
+  return typeof url === 'string' && /^https:\/\//i.test(url) ? url : null;
 }
 
 // ─── Loading ─────────────────────────────────────────────────────────────────

@@ -19,6 +19,7 @@ export default {
     sending: 'Envoi…',
     sent: 'Réponse envoyée',
     sendFailed: 'Votre réponse n’a pas pu être envoyée. Veuillez réessayer.',
+    topUp: 'Recharger',
     gone: 'Cette alerte n’est plus disponible.',
     removedOn: 'Supprimée le {{date}}',
     status: {

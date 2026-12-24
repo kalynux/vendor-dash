@@ -4,7 +4,7 @@ import { Navigate, useLocation, useNavigate, type To } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WorkspaceRow } from '@/components/workspaces/WorkspaceRow';
 import { useApiError, useTranslation } from '@/i18n';
-import { noticeForError, type SignedOutState } from '@/lib/signed-out-notice';
+import { signedOutStateForError } from '@/lib/signed-out-notice';
 import { dropTicket, peekTicket, type PendingTicket } from '@/lib/workspace-ticket';
 import { useOnboarding } from '@/onboarding/store/onboarding.store';
 import { OnboardingSkeleton } from '@/onboarding/OnboardingSkeleton';
@@ -64,9 +64,8 @@ function TicketPicker({ ticket }: { ticket: PendingTicket }) {
     } catch (err) {
       // Spent either way. Back to sign-in, saying why when the reason is one
       // the sign-in screen knows (a suspended business, a paused seat …).
-      const notice = noticeForError(err);
-      if (!notice) apiError.toast(err, { fallbackKey: 'auth.workspaces.chooseFailed' });
-      const state: SignedOutState | undefined = notice ? { notice } : undefined;
+      const state = signedOutStateForError(err);
+      if (!state) apiError.toast(err, { fallbackKey: 'auth.workspaces.chooseFailed' });
       navigate('/login', { replace: true, state });
     }
   }

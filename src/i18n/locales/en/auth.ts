@@ -212,8 +212,17 @@ export const auth = {
         shopperAccount: 'This is a shopper account. To shop, use the Wi-Mall website.',
         otherApp: 'Your workspaces are in another Wi-Mall app.',
         otherAppHint: 'Sign in with the agency dashboard or the Wi-Mall agent app.',
-        goToStorefront: 'Go to Wi-Mall',
         noWorkspace: 'There is no shop on this account yet.',
+        /**
+         * The apps the server names with "your workspaces are elsewhere" (since 2026-12-24).
+         * `open` = the button; `name` = plain text when the server has no address for it.
+         */
+        apps: {
+            vendor: { open: 'Open the vendor app', name: 'The Wi-Vendor app' },
+            agency: { open: 'Open the agency app', name: 'The agency app' },
+            agent: { open: 'Open the agent app', name: 'The agent app' },
+            customer: { open: 'Shop on the website', name: 'The Wi-Mall website' },
+        },
     },
 
     /** `/auth/handoff` — arriving from the main site or another app with a short code. */

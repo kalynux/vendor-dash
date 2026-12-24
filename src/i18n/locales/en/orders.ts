@@ -640,6 +640,9 @@ export const orders = {
         declineTitle: 'Can’t send this part?',
         declineBody:
             'Say why {{place}} can’t send its part. The order stays as it is until someone who covers every location decides.',
+        /** A part the payment confirmed, on an order being prepared (2026-12-24). Marking it moves no money. */
+        declineBodyPaid:
+            'Say why {{place}} can’t send its part. The customer has already paid, and nothing is refunded by this. Someone who covers every location then decides what happens next.',
         reasonLabel: 'Reason',
         reasonPlaceholder: 'For example: out of stock here',
         reasonRequired: 'Say why this part can’t be sent.',
@@ -647,13 +650,16 @@ export const orders = {
         confirmedMine: 'Your part is confirmed',
         confirmedAll: 'Every location has confirmed. The order is now being prepared.',
         declined: 'Marked as can’t send',
-        alreadyDecided: 'Someone already answered this part. Here is the latest.',
+        alreadyDecided: 'This part is already decided.',
         gone: 'This part is no longer yours to answer. Here is the latest.',
         answerFailed: 'We could not save your answer. Please try again.',
         notAllYours:
             'You answer only for your own locations. Confirming, cancelling or refunding the whole order is done by someone who covers every location, such as the owner or a manager.',
         blockedOwner:
             'A location can’t send its part. You can confirm the whole order, change the delivery agency, or cancel it.',
+        /** Same, on a paid order already being prepared: nothing to confirm, and the money has not moved. */
+        blockedOwnerPaid:
+            'A location can’t send its part. The customer has already paid. You can refund that part, change the delivery agency, or cancel the order.',
         wholeOrderOnly: 'Needs every location of this order',
         rowBlocked: 'A location can’t send',
         rowProgress: '{{done}}/{{total}} locations confirmed',

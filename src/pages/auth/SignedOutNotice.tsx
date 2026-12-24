@@ -13,7 +13,12 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { useTranslation, type TranslationKey } from '@/i18n';
-import { readSignedOutNotice, type SignedOutNotice } from '@/lib/signed-out-notice';
+import {
+  readSignedOutApps,
+  readSignedOutNotice,
+  type NoticeApp,
+  type SignedOutNotice,
+} from '@/lib/signed-out-notice';
 import { storefrontUrl } from '@/lib/storefront/urls';
 import { openExternal } from '@/platform/browser';
 
@@ -32,26 +37,59 @@ const COPY: Record<SignedOutNotice, { icon: LucideIcon; text: TranslationKey; hi
   noWorkspace: { icon: Store, text: 'auth.notice.noWorkspace' },
 };
 
+/** Button label (with an address) and plain name (without one) for each app. */
+const APP_COPY: Record<NoticeApp['app'], { open: TranslationKey; name: TranslationKey }> = {
+  vendor: { open: 'auth.notice.apps.vendor.open', name: 'auth.notice.apps.vendor.name' },
+  agency: { open: 'auth.notice.apps.agency.open', name: 'auth.notice.apps.agency.name' },
+  agent: { open: 'auth.notice.apps.agent.open', name: 'auth.notice.apps.agent.name' },
+  customer: { open: 'auth.notice.apps.customer.open', name: 'auth.notice.apps.customer.name' },
+};
+
+/**
+ * The apps to offer. The server names them since 2026-12-24 (`details.apps`).
+ * The website is the one address this app knows itself, so a shopper account
+ * always gets its link — also from an older server that names nothing, or one
+ * with no storefront address set.
+ */
+function appsToOffer(notice: SignedOutNotice, apps: NoticeApp[]): NoticeApp[] {
+  if (notice !== 'otherApp' && notice !== 'shopperAccount') return [];
+  const offered = apps.map((entry) =>
+    entry.app === 'customer' && !entry.url ? { ...entry, url: storefrontUrl('/') } : entry,
+  );
+  if (notice === 'shopperAccount' && !offered.some((entry) => entry.app === 'customer')) {
+    offered.push({ app: 'customer', url: storefrontUrl('/') });
+  }
+  return offered;
+}
+
 /**
  * Why the person is on the sign-in screen, when there is a reason worth saying.
  *
  * Reads the router state by default (the `auth:logout` listener and the
  * workspace screens put it there); the phone app's sign-in form passes
- * `notice` itself for a refusal it just received, so the words are the same
- * whichever way the person arrived. Renders nothing without a notice.
+ * `notice` and `apps` itself for a refusal it just received, so the words are
+ * the same whichever way the person arrived. Renders nothing without a notice.
  *
- * `shopperAccount` carries the one link: the storefront, where a shopper
- * account belongs. `otherApp` names the other apps but links to none — the
- * server sends no address for them with this answer.
+ * `otherApp` and `shopperAccount` offer one button per app the server named
+ * ("Open the agency app", "Shop on the website"); an app with no address is
+ * named in plain text. When the server named none, `otherApp` keeps its
+ * general hint instead.
  */
-export function SignedOutNoticeBanner({ notice: override }: { notice?: SignedOutNotice | null }) {
+export function SignedOutNoticeBanner({
+  notice: override,
+  apps: appsOverride,
+}: {
+  notice?: SignedOutNotice | null;
+  apps?: NoticeApp[];
+}) {
   const { t } = useTranslation();
   const { state } = useLocation();
   const notice = override ?? readSignedOutNotice(state);
   if (!notice) return null;
 
   const { icon: Icon, text, hint } = COPY[notice];
-  const shopUrl = storefrontUrl('/');
+  const apps = appsToOffer(notice, override ? (appsOverride ?? []) : readSignedOutApps(state));
+  const showHint = hint && !(notice === 'otherApp' && apps.length > 0);
 
   return (
     <div
@@ -62,24 +100,32 @@ export function SignedOutNoticeBanner({ notice: override }: { notice?: SignedOut
         <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <span className="font-medium">{t(text)}</span>
       </p>
-      {hint && <p className="pl-6 text-muted-foreground">{t(hint)}</p>}
-      {notice === 'shopperAccount' && (
-        <div className="pl-6">
-          <Button variant="outline" size="sm" className="h-10 gap-2" asChild>
-            <a
-              href={shopUrl}
-              onClick={(e) => {
-                // The phone app opens it in the in-app browser; the web build
-                // follows the link like any other.
-                e.preventDefault();
-                void openExternal(shopUrl);
-              }}
-            >
-              <ExternalLink className="size-4" />
-              {t('auth.notice.goToStorefront')}
-            </a>
-          </Button>
-        </div>
+      {showHint && <p className="pl-6 text-muted-foreground">{t(hint)}</p>}
+      {apps.length > 0 && (
+        <ul className="flex flex-wrap gap-2 pl-6">
+          {apps.map(({ app, url }) => (
+            <li key={app}>
+              {url ? (
+                <Button variant="outline" size="sm" className="h-10 gap-2" asChild>
+                  <a
+                    href={url}
+                    onClick={(e) => {
+                      // The phone app opens it in the in-app browser; the web
+                      // build follows the link like any other.
+                      e.preventDefault();
+                      void openExternal(url);
+                    }}
+                  >
+                    <ExternalLink className="size-4" />
+                    {t(APP_COPY[app].open)}
+                  </a>
+                </Button>
+              ) : (
+                <span className="flex h-10 items-center text-muted-foreground">{t(APP_COPY[app].name)}</span>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

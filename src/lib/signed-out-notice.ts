@@ -60,13 +60,64 @@ const NOTICES: ReadonlySet<SignedOutNotice> = new Set<SignedOutNotice>([
  */
 const REQUEST_ONLY_HINTS: ReadonlySet<string> = new Set(['team_workspace_required', 'own_workspace_required']);
 
+/**
+ * One app where the person DOES have a workspace — `details.apps` on the
+ * `other_app` and `customer_only` refusals (since 2026-12-24,
+ * api-doc/auth/workspaces.md). `url` is that app's plain sign-in address, or
+ * `null` when the server has none: then the app is named without a link.
+ */
+export interface NoticeApp {
+  app: 'vendor' | 'agency' | 'agent' | 'customer';
+  url: string | null;
+}
+
+const NOTICE_APPS: ReadonlySet<string> = new Set(['vendor', 'agency', 'agent', 'customer']);
+
+/**
+ * `details.apps`, kept only where it is safe to show: a known app (one this
+ * build cannot name is left out) and an http(s) address (anything else is
+ * treated as no address). Each app once, in the server's order.
+ */
+export function parseNoticeApps(raw: unknown): NoticeApp[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const apps: NoticeApp[] = [];
+  for (const entry of raw) {
+    const app = (entry as { app?: unknown } | null)?.app;
+    if (typeof app !== 'string' || !NOTICE_APPS.has(app) || seen.has(app)) continue;
+    seen.add(app);
+    const url = (entry as { url?: unknown }).url;
+    apps.push({ app: app as NoticeApp['app'], url: typeof url === 'string' && /^https?:\/\//i.test(url) ? url : null });
+  }
+  return apps;
+}
+
 export interface SignedOutState {
   notice?: SignedOutNotice;
+  /** The apps to offer with `otherApp` / `shopperAccount`, when the server named them. */
+  apps?: NoticeApp[];
 }
 
 export function readSignedOutNotice(state: unknown): SignedOutNotice | null {
   const notice = (state as SignedOutState | null)?.notice;
   return notice && NOTICES.has(notice) ? notice : null;
+}
+
+export function readSignedOutApps(state: unknown): NoticeApp[] {
+  return parseNoticeApps((state as SignedOutState | null)?.apps);
+}
+
+/** The router state for a refusal: its notice and, when named, the apps to open. `undefined` = none. */
+export function signedOutStateForError(err: unknown): SignedOutState | undefined {
+  const notice = noticeForError(err);
+  if (!notice) return undefined;
+  const apps = appsForError(err);
+  return apps.length > 0 ? { notice, apps } : { notice };
+}
+
+/** `details.apps` of a thrown error — empty when it names none. */
+export function appsForError(err: unknown): NoticeApp[] {
+  return err instanceof ApiError ? parseNoticeApps(err.detailsObject?.apps) : [];
 }
 
 /**

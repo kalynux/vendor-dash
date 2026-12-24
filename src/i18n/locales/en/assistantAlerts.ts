@@ -26,6 +26,8 @@ export default {
     sending: 'Sending…',
     sent: 'Answer sent',
     sendFailed: 'Your answer couldn’t be sent. Please try again.',
+    /** Opens the vendor's Vendor Tools page after an out-of-credit answer. */
+    topUp: 'Top up',
     gone: 'This alert is no longer here.',
     /** Alerts are deleted 48 hours after they arrive. {{date}} = that moment. */
     removedOn: 'Removed on {{date}}',

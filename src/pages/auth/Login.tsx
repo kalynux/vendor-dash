@@ -15,7 +15,14 @@ import { useOnboarding } from '@/onboarding/store/onboarding.store';
 import { useTranslation, useMessage, useApiError, type TranslationKey } from '@/i18n';
 import { ApiError } from '@/types/api';
 import type { WorkspaceOutcome } from '@/types/workspace.types';
-import { noticeForError, readSignedOutNotice, type SignedOutNotice } from '@/lib/signed-out-notice';
+import {
+  appsForError,
+  noticeForError,
+  readSignedOutApps,
+  readSignedOutNotice,
+  type NoticeApp,
+  type SignedOutNotice,
+} from '@/lib/signed-out-notice';
 import { BiometryType } from '@/platform/biometrics';
 import {
   biometricLoginStatus,
@@ -110,10 +117,15 @@ export function Login() {
    * answer to their own attempt, so the screen says the same thing either way.
    */
   const [notice, setNotice] = useState<SignedOutNotice | null>(() => readSignedOutNotice(location.state));
+  /** The apps the server named with the refusal (`details.apps`), offered as buttons. */
+  const [noticeApps, setNoticeApps] = useState<NoticeApp[]>(() => readSignedOutApps(location.state));
   // A session can also end while this screen is already open (a late request).
   useEffect(() => {
     const fromState = readSignedOutNotice(location.state);
-    if (fromState) setNotice(fromState);
+    if (fromState) {
+      setNotice(fromState);
+      setNoticeApps(readSignedOutApps(location.state));
+    }
   }, [location.state]);
 
   const [biometry, setBiometry] = useState<BiometricLoginStatus | null>(null);
@@ -189,6 +201,7 @@ export function Login() {
       const next = noticeForError(err);
       if (next) {
         setNotice(next);
+        setNoticeApps(appsForError(err));
         return;
       }
       // `login` rewords AUTH_ROLE_NOT_FOUND, which only a correct password can
@@ -316,7 +329,7 @@ export function Login() {
       }
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        <SignedOutNoticeBanner notice={notice} />
+        <SignedOutNoticeBanner notice={notice} apps={noticeApps} />
         {/* The two ways in. `Tabs` rather than a hand-rolled toggle so the pair
             is a real radio group to a screen reader and arrow keys move between
             them — and so it looks like every other tab strip in the app. There

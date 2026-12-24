@@ -204,8 +204,13 @@ export const auth = {
         shopperAccount: 'Ce compte est un compte acheteur. Pour faire vos achats, utilisez le site Wi-Mall.',
         otherApp: 'Vos espaces de travail se trouvent dans une autre application Wi-Mall.',
         otherAppHint: 'Connectez-vous avec le tableau de bord agence ou l’application livreur Wi-Mall.',
-        goToStorefront: 'Aller sur Wi-Mall',
         noWorkspace: 'Ce compte n’a pas encore de boutique.',
+        apps: {
+            vendor: { open: 'Ouvrir l’application vendeur', name: 'L’application Wi-Vendor' },
+            agency: { open: 'Ouvrir l’application agence', name: 'L’application agence' },
+            agent: { open: 'Ouvrir l’application livreur', name: 'L’application livreur' },
+            customer: { open: 'Acheter sur le site', name: 'Le site Wi-Mall' },
+        },
     },
 
     handoff: {

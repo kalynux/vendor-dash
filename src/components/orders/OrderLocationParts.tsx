@@ -9,9 +9,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { useApiError, useTranslation, type TranslationKey } from '@/i18n';
 import {
   coversEveryPart,
+  canConfirmPart,
+  canDeclinePart,
   explicitParts,
-  isAnswerablePart,
   isOnlinePartDue,
+  isPaidConfirmedPart,
   ORDER_PART_REASON_MAX,
 } from '@/lib/orderStatus';
 import { cn } from '@/lib/utils';
@@ -34,6 +36,11 @@ const STALE_CODES: Record<string, TranslationKey> = {
  * no change. A member limited to some locations confirms THEIR part here, or
  * says it cannot be sent; the whole-order moves stay with whoever covers every
  * part (the owner or a manager), which the closing line explains.
+ *
+ * On a paid order the payment confirmed every part, so there is nothing to
+ * confirm — but "Can't send" stays on offer while the order is being prepared
+ * (2026-12-24). It moves no money: the owner then refunds that part, changes the
+ * agency or cancels, with the buttons they already have.
  *
  * After every answer the order is read again (`onChanged`): the last confirmed
  * part moves the order to processing on the server, and a part someone else
@@ -130,7 +137,8 @@ export function OrderLocationParts({
 
       <ul className="divide-y rounded-lg border">
         {parts.map((part, index) => {
-          const answerable = canAnswer && isAnswerablePart(order, part);
+          const showConfirm = canAnswer && !confirmHidden && canConfirmPart(order, part);
+          const showDecline = canAnswer && canDeclinePart(order, part);
           const busy = busyPartId !== null && busyPartId === part.id;
           return (
             <li key={part.id ?? index} className="space-y-2 px-3 py-3">
@@ -150,9 +158,9 @@ export function OrderLocationParts({
                   <PartStatus part={part} />
                 </div>
               </div>
-              {answerable && (
+              {(showConfirm || showDecline) && (
                 <div className="flex flex-wrap gap-2 pl-7">
-                  {!confirmHidden && (
+                  {showConfirm && (
                     <Button
                       size="sm"
                       className="gap-2 max-sm:h-10 max-sm:flex-1"
@@ -163,15 +171,17 @@ export function OrderLocationParts({
                       {t('orders.parts.confirmAction')}
                     </Button>
                   )}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="max-sm:h-10 max-sm:flex-1"
-                    disabled={busyPartId !== null}
-                    onClick={() => openDecline(part)}
-                  >
-                    {t('orders.parts.declineAction')}
-                  </Button>
+                  {showDecline && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="max-sm:h-10 max-sm:flex-1"
+                      disabled={busyPartId !== null}
+                      onClick={() => openDecline(part)}
+                    >
+                      {t('orders.parts.declineAction')}
+                    </Button>
+                  )}
                 </div>
               )}
             </li>
@@ -182,7 +192,9 @@ export function OrderLocationParts({
       {!coversAll ? (
         <p className="text-sm text-muted-foreground">{t('orders.parts.notAllYours')}</p>
       ) : anyBlocked ? (
-        <p className="text-sm text-muted-foreground">{t('orders.parts.blockedOwner')}</p>
+        <p className="text-sm text-muted-foreground">
+          {t(order.status === 'processing' ? 'orders.parts.blockedOwnerPaid' : 'orders.parts.blockedOwner')}
+        </p>
       ) : null}
 
       <ResponsiveModal
@@ -192,7 +204,13 @@ export function OrderLocationParts({
         }}
         disableClose={busyPartId !== null}
         title={t('orders.parts.declineTitle')}
-        description={declining ? t('orders.parts.declineBody', { place: placeName(declining) }) : undefined}
+        description={
+          declining
+            ? t(isPaidConfirmedPart(order, declining) ? 'orders.parts.declineBodyPaid' : 'orders.parts.declineBody', {
+                place: placeName(declining),
+              })
+            : undefined
+        }
         mobileClassName="h-auto max-h-[92dvh]"
         footer={
           <>
