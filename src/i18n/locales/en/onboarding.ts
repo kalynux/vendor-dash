@@ -31,6 +31,30 @@ export const onboarding = {
     saveAndContinue: 'Save & continue',
     continuing: 'Continuing…',
 
+    /**
+     * Before step 1. The shared code wording (sent to, expires, resend) is
+     * `account.contact.*`, the same as Account → Security.
+     */
+    whatsapp: {
+        heading: 'Confirm your WhatsApp number',
+        subheading: "We'll send a six-digit code to this number on WhatsApp.",
+        /** Only while the account is still waiting for its number to be confirmed. */
+        subheadingActivates:
+            "We'll send a six-digit code to this number on WhatsApp. Confirming it activates your account.",
+        numberLabel: 'Your WhatsApp number',
+        wrongNumber: 'Wrong number?',
+        /** The wait applies to the account, so it can still run after the number is corrected. */
+        sendIn: 'Send code in {{seconds}}s',
+        later: 'Later',
+        codeHeading: 'Enter your code',
+        confirm: 'Confirm number',
+        numberHeading: 'Enter your WhatsApp number',
+        numberSubheading:
+            "We'll send the code to this number. Once it's confirmed, you'll also sign in with it.",
+        stillUnconfirmed:
+            'Your code was right, but the number is not confirmed yet. Please send a new code.',
+    },
+
     basicSetup: {
         heading: 'Basic Setup',
         subheading: "Tell us where you operate and how you'd like to receive payouts.",

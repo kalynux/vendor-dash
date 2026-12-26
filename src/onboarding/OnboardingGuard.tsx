@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useOnboarding } from '@/onboarding/store/onboarding.store';
 import { OnboardingSkeleton } from "./OnboardingSkeleton";
+import { ConfirmWhatsApp } from '@/routes/lazy';
 
 
 interface OnboardingGuardProps {
@@ -15,7 +16,7 @@ interface OnboardingGuardProps {
 }
 
 export function OnboardingGuard({ children, requireComplete = false }: OnboardingGuardProps) {
-    const { session, isInitializing, currentStep, initialize } = useOnboarding();
+    const { session, isInitializing, currentStep, whatsAppStep, initialize } = useOnboarding();
     const location = useLocation();
 
     // Boot the auth check exactly once per provider mount.
@@ -48,6 +49,21 @@ export function OnboardingGuard({ children, requireComplete = false }: Onboardin
         if (currentStep === 0) {
             return <Navigate to="/dashboard" replace />;
         }
+    }
+
+    // The WhatsApp number comes before every step — and, for a service provider,
+    // who has none, before the dashboard. Drawn in place of the screen rather
+    // than at an address of its own, so afterwards the vendor is exactly where
+    // they were heading: the current step, or the link that opened the app.
+    if (whatsAppStep.state === 'checking') {
+        return <OnboardingSkeleton />;
+    }
+    if (whatsAppStep.state === 'show') {
+        return (
+            <Suspense fallback={<OnboardingSkeleton />}>
+                <ConfirmWhatsApp />
+            </Suspense>
+        );
     }
 
     return <>{children}</>;

@@ -143,10 +143,11 @@ export const LOCALE_STORAGE_KEY = 'vendor-dash:locale';
  * for the whole of onboarding. The picker would appear to do nothing.
  *
  * So a manual pick is remembered as manual, and outranks the profile until the
- * profile catches up. `ProfileSettings` clears it when the vendor saves a
- * language there, which is the deliberate act that hands authority back — and is
- * also the only place the choice becomes permanent and starts governing
- * notifications (api-doc/vendor/profile.md).
+ * profile catches up. Two things make it permanent, so that it also governs
+ * notifications (api-doc/vendor/profile.md), and clear this key: saving a
+ * language in `ProfileSettings`, and — for the owner only — the onboarding
+ * WhatsApp screen, which saves the pick before it asks for a code
+ * (`saveLanguagePick` in `OnboardingProvider`).
  */
 export const LOCALE_MANUAL_KEY = 'vendor-dash:locale:manual';
 

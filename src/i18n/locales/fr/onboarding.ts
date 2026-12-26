@@ -30,6 +30,24 @@ export const onboarding = {
     saveAndContinue: 'Enregistrer et continuer',
     continuing: 'Poursuite…',
 
+    whatsapp: {
+        heading: 'Confirmez votre numéro WhatsApp',
+        subheading: 'Nous enverrons un code à six chiffres à ce numéro sur WhatsApp.',
+        subheadingActivates:
+            'Nous enverrons un code à six chiffres à ce numéro sur WhatsApp. Le confirmer active votre compte.',
+        numberLabel: 'Votre numéro WhatsApp',
+        wrongNumber: 'Mauvais numéro ?',
+        sendIn: 'Envoyer le code dans {{seconds}} s',
+        later: 'Plus tard',
+        codeHeading: 'Saisissez votre code',
+        confirm: 'Confirmer le numéro',
+        numberHeading: 'Saisissez votre numéro WhatsApp',
+        numberSubheading:
+            'Nous enverrons le code à ce numéro. Une fois confirmé, il servira aussi à vous connecter.',
+        stillUnconfirmed:
+            'Votre code est correct, mais le numéro n’est pas encore confirmé. Envoyez un nouveau code.',
+    },
+
     basicSetup: {
         heading: 'Informations de base',
         subheading: 'Dites-nous où vous opérez et comment vous souhaitez être payé.',

@@ -586,6 +586,8 @@ export const errors = {
         VENDOR_ONBOARDING_STEP_INCOMPLETE: 'Terminez l’étape en cours avant de continuer.',
         VENDOR_ONBOARDING_STEP_INVALID: "Cette étape n'est pas valide.",
         VENDOR_ONBOARDING_ALREADY_COMPLETED: 'Votre configuration est déjà terminée.',
+        ONBOARDING_PHONE_UNVERIFIED:
+            'Le propriétaire doit d’abord confirmer le numéro WhatsApp de l’entreprise.',
         VENDOR_CUSTOMER_NOT_FOUND: 'Ce client est introuvable.',
         VENDOR_CUSTOMER_FLAG_NOT_FOUND: 'Cette étiquette client est introuvable.',
         VENDOR_CUSTOMER_FLAG_DUPLICATE: 'Ce client porte déjà cette étiquette.',

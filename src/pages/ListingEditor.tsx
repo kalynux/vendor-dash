@@ -51,6 +51,7 @@ import {
   withdrawListing,
 } from '@/services/listings.service';
 import { useOnboarding } from '@/onboarding/store/onboarding.store';
+import { isPhoneUnverifiedError } from '@/onboarding/whatsapp-step';
 import { FALLBACK_PHONE_COUNTRY, PLATFORM_COUNTRIES, formatPhoneInternational } from '@/lib/phone';
 import { toPlainText } from '@/lib/richtext';
 import { ApiError } from '@/types/api';
@@ -133,7 +134,8 @@ export function ListingEditor() {
   const fmt = useFormatters();
   const apiError = useApiError();
   const costs = useListingActionCosts();
-  const roleEntity = useOnboarding().session?.role_entity;
+  const { session, requireWhatsAppStep } = useOnboarding();
+  const roleEntity = session?.role_entity;
   const { run: runCategorySave, dialog: categoryConflictDialog } = useCategoryConflicts();
 
   const [detail, setDetail] = useState<VendorListingDetail | null>(null);
@@ -321,6 +323,8 @@ export function ListingEditor() {
       adopt(submitted);
       toast.success(t('listings.editor.submitted'));
     } catch (err) {
+      // The WhatsApp screen takes over; the listing is saved and waits here.
+      if (isPhoneUnverifiedError(err) && requireWhatsAppStep()) return;
       showError(err);
       // Carried across the move, in case it remounts the page.
       if (err instanceof ApiError && err.code === 'LISTING_INCOMPLETE') {
@@ -334,7 +338,7 @@ export function ListingEditor() {
         navigate(`/dashboard/listings/${createdId}`, { replace: true, state: carried ? { submitError: carried } : null });
       }
     }
-  }, [adopt, apiError, detail, dirty, isNew, navigate, save, showError, t]);
+  }, [adopt, apiError, detail, dirty, isNew, navigate, requireWhatsAppStep, save, showError, t]);
 
   const runAction = useCallback(
     async (kind: 'withdraw' | 'discard' | 'archive') => {

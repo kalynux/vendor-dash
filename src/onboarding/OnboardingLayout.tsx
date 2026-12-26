@@ -133,8 +133,11 @@ interface OnboardingLayoutProps {
      * arrow read — not the store's `viewingStep`, which only moves when the
      * store navigates, so a browser back, an Android back press or a typed URL
      * left the header saying "Step 4 of 4" over the step-1 form.
+     *
+     * Left out by the WhatsApp screen, which comes before step 1 and is not
+     * numbered: no progress row and no back arrow.
      */
-    stepKey: ActiveStep;
+    stepKey?: ActiveStep;
 }
 
 export function OnboardingLayout({ children, ctaSlot, stepKey }: OnboardingLayoutProps) {
@@ -149,7 +152,7 @@ export function OnboardingLayout({ children, ctaSlot, stepKey }: OnboardingLayou
     const businessName =
         session?.role_entity.display_name || session?.role_entity.business_name || 'Your Store';
 
-    const showBack = stepKey > 1;
+    const showBack = stepKey !== undefined && stepKey > 1;
 
     return (
         <div className="min-h-screen bg-background flex flex-col">
@@ -206,7 +209,7 @@ export function OnboardingLayout({ children, ctaSlot, stepKey }: OnboardingLayou
             </header>
 
             {/* ── Progress ── */}
-            {currentStep !== null && currentStep !== 0 && (
+            {stepKey !== undefined && currentStep !== null && currentStep !== 0 && (
                 <nav aria-label={t('onboarding.layout.progress')}>
                     <StepProgress
                         viewing={stepKey}

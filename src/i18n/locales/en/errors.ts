@@ -715,6 +715,9 @@ export const errors = {
         VENDOR_ONBOARDING_STEP_INCOMPLETE: 'Finish the current step before moving on.',
         VENDOR_ONBOARDING_STEP_INVALID: 'That setup step is not valid.',
         VENDOR_ONBOARDING_ALREADY_COMPLETED: 'Your setup is already complete.',
+        /** Read by team members only: an owner gets the WhatsApp screen instead. */
+        ONBOARDING_PHONE_UNVERIFIED:
+            "The owner needs to confirm the business's WhatsApp number first.",
         VENDOR_CUSTOMER_NOT_FOUND: 'We could not find that customer.',
         VENDOR_CUSTOMER_FLAG_NOT_FOUND: 'We could not find that customer flag.',
         VENDOR_CUSTOMER_FLAG_DUPLICATE: 'This customer already has that flag.',

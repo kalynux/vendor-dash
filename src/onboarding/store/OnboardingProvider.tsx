@@ -32,6 +32,23 @@ import type {
     VendorOnboardingStep,
     VendorProfileUpdatePayload,
 } from '@/types/api';
+import type { PhoneVerificationResult } from '@/types/phone-verification.types';
+import {
+    canPostponeWhatsAppStep,
+    forgetWhatsAppStepPostponed,
+    initialWhatsAppStep,
+    isPhoneStillRequired,
+    isPhoneUnverifiedError,
+    rememberWhatsAppStepPostponed,
+    wasWhatsAppStepPostponed,
+    whatsAppStepFromStatus,
+    WHATSAPP_STEP_CLEAR,
+    type WhatsAppStep,
+} from '@/onboarding/whatsapp-step';
+import { unsavedLanguagePick } from '@/onboarding/language-pick';
+import { clearManualLocale, readManualLocale } from '@/i18n/config';
+import { sessionIsStaff } from '@/team/staff-session';
+import { vendorKindOf } from '@/lib/vendorKind';
 import type {
     Step1FormValues,
     Step2FormValues,
@@ -79,6 +96,36 @@ export interface OnboardingState {
      * Drives the progress bar and the index redirect.
      */
     viewingStep: VendorOnboardingStep | null;
+
+    /**
+     * The "Confirm your WhatsApp number" screen, which comes before every step.
+     * `OnboardingGuard` shows it; the rules are in `onboarding/whatsapp-step.ts`.
+     */
+    whatsAppStep: WhatsAppStep;
+
+    /** "Later" — see `canPostponeWhatsAppStep` for who is offered it. */
+    postponeWhatsAppStep: () => void;
+
+    /**
+     * Open the screen because the server just refused something for want of it.
+     * `false` for a team member, who cannot confirm the business's number — the
+     * caller shows the refusal instead.
+     */
+    requireWhatsAppStep: () => boolean;
+
+    /**
+     * After an accepted code: read the session and the status again, then close
+     * the screen. `false` when the server still wants the number confirmed.
+     */
+    finishWhatsAppStep: (result: PhoneVerificationResult) => Promise<boolean>;
+
+    /**
+     * Put a language picked by hand on the owner's profile, so the server writes
+     * to them in it. Awaited before a WhatsApp code is requested. Never rejects:
+     * a refused save only means the code arrives in the old language. No-op for
+     * a team member and when the profile already agrees.
+     */
+    saveLanguagePick: () => Promise<void>;
 
     /**
      * Draft form values per step, saved before each API call.
@@ -239,6 +286,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         policySetup: null,
     });
 
+    const [whatsAppStep, setWhatsAppStep] = useState<WhatsAppStep>(WHATSAPP_STEP_CLEAR);
+
     // Prevent double-initialization on React StrictMode double-invoke
     const initCalled = useRef(false);
 
@@ -263,6 +312,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
             const data = await authService.getAuthMeVendor();
             setSession(data);
             setViewingStep(data.role_entity.onboarding_step);
+            setWhatsAppStep(initialWhatsAppStep(data, wasWhatsAppStepPostponed(data)));
         } catch (err) {
             if (err instanceof ApiError && err.isUnauthorized) {
                 // Not logged in — guard will redirect to /login
@@ -289,6 +339,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     const adoptSession = useCallback((data: AuthMeVendorResponse) => {
         setSession(data);
         setViewingStep(data.role_entity.onboarding_step);
+        setWhatsAppStep(initialWhatsAppStep(data, wasWhatsAppStepPostponed(data)));
         setError(null);
         initCalled.current = true;
         // The session is known now. Without this, a page loaded straight onto
@@ -345,6 +396,96 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         },
         [adoptSession],
     );
+
+    // ── The WhatsApp number, before step 1 ────────────────────────────────────
+
+    const vendorKind = vendorKindOf(session);
+    const checkingWhatsApp = whatsAppStep.state === 'checking';
+    useEffect(() => {
+        if (!checkingWhatsApp) return;
+        let cancelled = false;
+        onboardingService
+            .getOnboardingStatus()
+            // Unanswered is not a reason to stop anybody: if the server does
+            // insist, the first save it refuses opens the screen.
+            .then((res) => whatsAppStepFromStatus(res.data?.phoneVerification, vendorKind), () => WHATSAPP_STEP_CLEAR)
+            .then((next) => {
+                if (!cancelled) setWhatsAppStep(next);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [checkingWhatsApp, vendorKind]);
+
+    const postponeWhatsAppStep = useCallback(() => {
+        rememberWhatsAppStepPostponed(session);
+        setWhatsAppStep(WHATSAPP_STEP_CLEAR);
+    }, [session]);
+
+    const requireWhatsAppStep = useCallback(() => {
+        if (sessionIsStaff(session) === true) return false;
+        setWhatsAppStep({
+            state: 'show',
+            canPostpone: canPostponeWhatsAppStep(true, vendorKindOf(session)),
+        });
+        return true;
+    }, [session]);
+
+    const finishWhatsAppStep = useCallback(async (result: PhoneVerificationResult) => {
+        const [status, me] = await Promise.allSettled([
+            onboardingService.getOnboardingStatus(),
+            authService.getAuthMeVendor(),
+        ]);
+        if (status.status === 'fulfilled' && isPhoneStillRequired(status.value.data?.phoneVerification)) {
+            return false;
+        }
+        if (me.status === 'fulfilled') {
+            // The confirmation may also have activated the account and moved the
+            // sign-in number, so the whole session is taken from the server.
+            setSession(me.value);
+        } else {
+            setSession((prev) =>
+                prev
+                    ? {
+                          ...prev,
+                          user: { ...prev.user, login_phone: result.phone },
+                          role_entity: { ...prev.role_entity, phone: result.phone, phone_verified: true },
+                      }
+                    : prev,
+            );
+        }
+        setError(null);
+        setWhatsAppStep(WHATSAPP_STEP_CLEAR);
+        return true;
+    }, []);
+
+    const saveLanguagePick = useCallback(async () => {
+        const language = unsavedLanguagePick(session, readManualLocale());
+        if (!session || !language) return;
+        const { _id: vendorId, version = 0 } = session.role_entity;
+        try {
+            // Not `updateVendorProfile`: that reports a failure as the
+            // onboarding error, which the next step would show.
+            const res = await onboardingService.updateProfile({ preferred_language: language, version });
+            setSession((prev) =>
+                prev?.role_entity._id === vendorId
+                    ? {
+                          ...prev,
+                          role_entity: {
+                              ...prev.role_entity,
+                              preferred_language: language,
+                              // The steps send the version too; an old one is refused.
+                              version: res.data?.version ?? version + 1,
+                          },
+                      }
+                    : prev,
+            );
+            // Unless they picked another one while this was on its way.
+            if (readManualLocale() === language) clearManualLocale();
+        } catch {
+            // The pick stays marked: the screen keeps it, and the next code tries again.
+        }
+    }, [session]);
 
     const saveDraft = useCallback(
         (step: 1 | 2 | 3 | 4, values: Step1FormValues | Step2FormValues | Step3FormValues | Step4FormValues) => {
@@ -424,13 +565,16 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
                     err instanceof ApiError
                         ? err
                         : new ApiError(500, 'SUBMIT_FAILED', 'Step submission failed');
+                // The form's draft is already saved, so it is filled in again
+                // when the vendor comes back from confirming the number.
+                if (isPhoneUnverifiedError(apiErr)) requireWhatsAppStep();
                 setError(apiErr);
                 throw apiErr;
             } finally {
                 setIsSubmitting(false);
             }
         },
-        [handleStepResponse],
+        [handleStepResponse, requireWhatsAppStep],
     );
 
     const submitBasicSetup = useCallback(
@@ -592,6 +736,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
             // best-effort; redirect regardless
         } finally {
             setSession(null);
+            setWhatsAppStep(WHATSAPP_STEP_CLEAR);
+            forgetWhatsAppStepPostponed();
             resetPendingOrdersCount();
             resetAssistantAlerts();
             resetPendingFeeProposals();
@@ -626,6 +772,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
             // best-effort
         }
         setSession(null);
+        setWhatsAppStep(WHATSAPP_STEP_CLEAR);
         resetPendingOrdersCount();
         resetAssistantAlerts();
         resetPendingFeeProposals();
@@ -654,6 +801,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const handler = (event: Event) => {
             setSession(null);
+            setWhatsAppStep(WHATSAPP_STEP_CLEAR);
+            forgetWhatsAppStepPostponed();
             resetPendingOrdersCount();
             resetAssistantAlerts();
             resetPendingFeeProposals();
@@ -690,6 +839,11 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
                 error,
                 currentStep,
                 viewingStep,
+                whatsAppStep,
+                postponeWhatsAppStep,
+                requireWhatsAppStep,
+                finishWhatsAppStep,
+                saveLanguagePick,
                 drafts,
                 saveDraft,
                 jumpToStep,

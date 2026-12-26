@@ -79,6 +79,11 @@ export const OnboardingRouter = lazy(() =>
     import('@/onboarding/OnboardingRouter').then((m) => ({ default: m.OnboardingRouter })),
 );
 
+/** The WhatsApp confirmation in front of step 1; a service provider sees it with no steps after it. */
+export const ConfirmWhatsApp = lazy(() =>
+    import('@/onboarding/steps/ConfirmWhatsApp').then((m) => ({ default: m.ConfirmWhatsApp })),
+);
+
 // ─── Dashboard shell ──────────────────────────────────────────────────────────
 // The shell, not just the pages. Sidebar, Header, MobileTabBar and
 // NotificationsBootstrap are dashboard-only, so a signed-out vendor has no

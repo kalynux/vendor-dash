@@ -297,11 +297,23 @@ export interface VendorPolicies {
 
 export type VendorOnboardingStep = 0 | 1 | 2 | 3 | 4;
 
+/**
+ * The WhatsApp confirmation that comes before step 1, on both status endpoints
+ * (2026-12-25). `required` stays `false` until the server's switch is on, so the
+ * screen follows `verified`; `required` only decides whether "Later" is offered.
+ */
+export interface OnboardingPhoneStatus {
+  required: boolean;
+  verified: boolean;
+}
+
 export interface CompletionStatus {
   onboardingStep: VendorOnboardingStep;
   isComplete: boolean;
   missingFields: string[];
   stepLabel: string;
+  /** Absent on an older server. */
+  phoneVerification?: OnboardingPhoneStatus;
 }
 
 /** One row of the onboarding step list. */
@@ -342,6 +354,8 @@ export interface OnboardingStatus {
    * the KYC-pending notice. Otherwise `[]`. Render as strings.
    */
   warnings: string[];
+  /** Absent on an older server. */
+  phoneVerification?: OnboardingPhoneStatus;
 }
 
 export interface OnboardingStepResponse {
