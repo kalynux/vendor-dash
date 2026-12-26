@@ -74,6 +74,7 @@ import {
   canDispatchOrder,
   paidCancelNoticeKey,
 } from '@/lib/orderStatus';
+import { LinePriceSource } from './LinePriceSource';
 import { OrderLocationParts } from './OrderLocationParts';
 import { useTeamContext } from '@/team/team-context';
 import { ApiError } from '@/types/api';
@@ -310,6 +311,14 @@ export function MobileOrderDetailSheet({ order: initialOrder, open, isDetailLoad
       toast.error(getOrderErrorMessage(err));
     }
   }
+
+  /** Show a returning customer's earlier order in this same sheet, from its first tab. */
+  const openEarlierOrder = (earlier: Order) => {
+    setNote('');
+    setReassignRequest(null);
+    setActiveTab('details');
+    setOrder(earlier);
+  };
 
   const handleItemReassigned = (updated: Order) => {
     setOrder(updated);
@@ -680,6 +689,8 @@ export function MobileOrderDetailSheet({ order: initialOrder, open, isDetailLoad
                             <p className="text-xs text-muted-foreground">{t('orders.detail.items.unitPrice', { price: formatCurrency(item.price, order.currency) })}</p>
                           </div>
                         </div>
+                        {/* Its own line, under the unit price: beside it, the label would squeeze the item's name. */}
+                        <LinePriceSource item={item} onOpenOrder={openEarlierOrder} />
                         {isPhysical && item.delivery && (
                           <div className="pt-2 border-t space-y-1.5">
                             <div className="flex items-center gap-1.5 flex-wrap text-xs">

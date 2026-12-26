@@ -277,6 +277,15 @@ export const orders = {
             qty: 'Qty: {{count}}',
             /** Unit price, e.g. "FCFA 4,500 each". */
             unitPrice: '{{price}} each',
+            /** How the line was priced. Same words as the "Price type" column of the account statement. */
+            priceSource: {
+                repeat: 'Returning-customer price',
+                negotiated: 'Bargained',
+                repeatHintLabel: 'About the returning-customer price',
+                repeatHint:
+                    'This customer bought this item from you in the last 14 days and got the price they paid then. It is never below your minimum price, and the bargain fee applies as on any sale above your minimum.',
+                earlierOrder: 'Earlier order',
+            },
         },
 
         timeline: {

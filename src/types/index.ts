@@ -311,6 +311,12 @@ export interface OrderDeliveryTimelineEntry {
   changedByRole: string;
 }
 
+/**
+ * Where an order line's price came from: the listed price, a price bargained in
+ * chat, or the price a returning customer paid within the last 14 days.
+ */
+export type OrderLinePriceSource = 'listed' | 'negotiated' | 'repeat';
+
 export interface OrderItem {
   id: string;
   productId: string;
@@ -324,6 +330,10 @@ export interface OrderItem {
   productType?: ProductType;
   /** Authoritative per-item delivery info — an order can be split across several agencies (one per item). `undefined` for digital items. */
   delivery?: OrderItemDelivery;
+  /** Detail only (2026-12-25). A label, not a money rule — `price` is what the customer paid either way. */
+  priceSource?: OrderLinePriceSource;
+  /** Detail only: the customer's earlier order (one of yours) when `priceSource` is `repeat`, else `null`. */
+  repeatOfOrderId?: string | null;
 }
 
 export interface Entitlement {

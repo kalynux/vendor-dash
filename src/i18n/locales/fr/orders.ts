@@ -271,6 +271,14 @@ export const orders = {
             sku: 'SKU : {{sku}}',
             qty: 'Qté : {{count}}',
             unitPrice: '{{price}} l’unité',
+            priceSource: {
+                repeat: 'Prix client fidèle',
+                negotiated: 'Prix marchandé',
+                repeatHintLabel: 'À propos du prix client fidèle',
+                repeatHint:
+                    'Ce client vous a acheté cet article ces 14 derniers jours et a retrouvé le prix payé alors. Il n’est jamais en dessous de votre prix minimum, et les frais de marchandage s’appliquent comme sur toute vente au-dessus de votre minimum.',
+                earlierOrder: 'Commande précédente',
+            },
         },
 
         timeline: {

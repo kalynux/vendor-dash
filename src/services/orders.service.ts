@@ -6,7 +6,7 @@ import type { FileRef } from '@/types/file.types';
 import type { CodLimitForce, CodLimitHold } from '@/types/cod-limits.types';
 import type { DeliveryFeeProposal } from '@/types/delivery-fee-proposals.types';
 import type { OrderPartialPayment } from '@/types/partial-payment.types';
-import type { Order, OrderItem, Customer, OrderTimelineEvent, Entitlement, TimelineEventType, DisputeHold, OrderItemDelivery, OrderDeliveryTimelineEntry, VendorSettableStatus, PaymentMethod, DeliveryPayer, DeliveryPayerReason, ShipmentDeliveryFee, OrderLocationPart } from '@/types';
+import type { Order, OrderItem, OrderLinePriceSource, Customer, OrderTimelineEvent, Entitlement, TimelineEventType, DisputeHold, OrderItemDelivery, OrderDeliveryTimelineEntry, VendorSettableStatus, PaymentMethod, DeliveryPayer, DeliveryPayerReason, ShipmentDeliveryFee, OrderLocationPart } from '@/types';
 
 // ─── Error Handling ────────────────────────────────────────────────────────────
 
@@ -173,6 +173,10 @@ interface ApiOrderDetail {
     subtotal: number;
     currency: string;
     delivery?: ApiOrderDelivery | null;
+    /** 2026-12-25 — `listed` | `negotiated` | `repeat`; absent on older servers. */
+    priceSource?: string;
+    /** 2026-12-25 — the earlier order on a `repeat` line, else `null`. */
+    repeatOfOrderId?: string | null;
   }>;
   priceBreakdown: {
     base: number;
@@ -509,6 +513,11 @@ function adaptListItemToOrder(item: ApiOrderListItem): Order {
   };
 }
 
+/** Anything we don't know (or an older server's silence) reads as the listed price, which shows no label. */
+function adaptPriceSource(source: string | undefined): OrderLinePriceSource {
+  return source === 'negotiated' || source === 'repeat' ? source : 'listed';
+}
+
 function adaptDetailToOrder(detail: ApiOrderDetail): Order {
   const items: OrderItem[] = detail.items.map((item) => ({
     id: item.id,
@@ -520,6 +529,8 @@ function adaptDetailToOrder(detail: ApiOrderDetail): Order {
     price: item.price,
     total: item.subtotal,
     delivery: item.delivery ? adaptOrderDelivery(item.delivery) : undefined,
+    priceSource: adaptPriceSource(item.priceSource),
+    repeatOfOrderId: item.repeatOfOrderId ?? null,
   }));
 
   const customer: Customer = {

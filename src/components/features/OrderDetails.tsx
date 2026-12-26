@@ -78,6 +78,7 @@ import {
   canDispatchOrder,
   paidCancelNoticeKey,
 } from '@/lib/orderStatus';
+import { LinePriceSource } from '@/components/orders/LinePriceSource';
 import { OrderLocationParts } from '@/components/orders/OrderLocationParts';
 import { useTeamContext } from '@/team/team-context';
 
@@ -86,6 +87,8 @@ const REASSIGNABLE_DELIVERY_STATUSES = ['pending', 'assigned', 'pending_agency_r
 interface OrderDetailsProps {
   order: Order;
   onOrderUpdated?: (updated: Order) => void;
+  /** Show another order in place of this one (a returning customer's earlier order). */
+  onOpenOrder?: (order: Order) => void;
 }
 
 // Valid next statuses based on current status and order type
@@ -108,7 +111,7 @@ const timelineIcons: Record<string, React.ElementType> = {
   'entitlement.restored': RotateCcw,
 };
 
-export function OrderDetails({ order, onOrderUpdated }: OrderDetailsProps) {
+export function OrderDetails({ order, onOrderUpdated, onOpenOrder }: OrderDetailsProps) {
   const { t } = useTranslation();
   const fmt = useFormatters();
   const { updateOrderStatus } = useOrderStore();
@@ -756,6 +759,7 @@ export function OrderDetails({ order, onOrderUpdated }: OrderDetailsProps) {
                     <div className="text-right flex-shrink-0">
                       <p className="font-bold text-sm text-foreground">{formatCurrency(item.total)}</p>
                       <p className="text-xs text-muted-foreground mt-0.5">{t('orders.detail.items.unitPrice', { price: formatCurrency(item.price) })}</p>
+                      <LinePriceSource item={item} onOpenOrder={onOpenOrder} className="mt-1.5" />
                     </div>
                   </div>
 

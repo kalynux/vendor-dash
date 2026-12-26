@@ -1584,7 +1584,15 @@ export function Orders() {
               <Loader2 className="w-8 h-8 animate-spin text-primary" />
             </div>
           ) : (
-            selectedOrder && <OrderDetails order={selectedOrder} onOrderUpdated={(updated) => setSelectedOrder(updated)} />
+            selectedOrder && (
+              // Keyed: opening a customer's earlier order from this one starts a clean view.
+              <OrderDetails
+                key={selectedOrder.id}
+                order={selectedOrder}
+                onOrderUpdated={(updated) => setSelectedOrder(updated)}
+                onOpenOrder={setSelectedOrder}
+              />
+            )
           )}
         </DialogContent>
       </Dialog>
