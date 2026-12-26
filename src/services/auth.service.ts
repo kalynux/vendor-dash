@@ -22,6 +22,7 @@ import { fetchContactState } from './contact-change.service';
 import { onboardingService } from './onboarding.service';
 import { authStrategy } from '@/platform/auth/strategy';
 import { startRefreshScheduler, stopRefreshScheduler } from '@/platform/auth/refreshScheduler';
+import type { Locale } from '@/i18n/config';
 import { ApiError, type AuthMeVendorResponse, type AuthTokens, type ChangePasswordPayload } from '@/types/api';
 import type {
     TeamContext,
@@ -131,6 +132,12 @@ export interface RegisterPayload {
      * changeable by the vendor — nothing in this app writes it afterwards.
      */
     vendorKind?: VendorKind;
+    /**
+     * The language on screen at sign-up, picked or detected. The new account
+     * starts in it, so the first WhatsApp code is already readable. A server
+     * that does not know the field ignores it.
+     */
+    preferred_language: Locale;
 }
 
 export const authService = {

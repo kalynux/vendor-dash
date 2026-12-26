@@ -103,6 +103,16 @@ export function resolveLocale(value: unknown): Locale {
     return DEFAULT_LOCALE;
 }
 
+/**
+ * The language the vendor actually reads for a given value: an unfinished
+ * catalog renders as English (and Arabic would mirror that English), so it
+ * counts as English until it is `complete`.
+ */
+export function displayLocale(value: unknown): Locale {
+    const locale = resolveLocale(value);
+    return LOCALES[locale].complete ? locale : DEFAULT_LOCALE;
+}
+
 /** Best guess from the browser, used before a session is loaded. */
 export function detectBrowserLocale(): Locale {
     if (typeof navigator === 'undefined') return DEFAULT_LOCALE;

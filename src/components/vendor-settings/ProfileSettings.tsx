@@ -16,6 +16,7 @@ import {
   useFormatters,
   LOCALES,
   SELECTABLE_LOCALES,
+  isLocale,
   clearManualLocale,
 } from '@/i18n';
 import type { BrandingFileRef, VendorProfileUpdatePayload } from '@/types/api';
@@ -120,6 +121,12 @@ export function ProfileSettings() {
   const nameChanged = fullName !== (roleEntity.display_name ?? '');
   const phoneChanged = phone !== savedPhone;
   const timezoneChanged = timezone !== (roleEntity.timezone ?? '');
+  // A saved language the menu does not offer (chosen on the main site) still
+  // shows as itself instead of an empty field.
+  const languages =
+    isLocale(language) && !LANGUAGES.some((l) => l.value === language)
+      ? [...LANGUAGES, { value: language, label: LOCALES[language].nativeLabel }]
+      : LANGUAGES;
   const languageChanged = language !== (roleEntity.preferred_language ?? 'en');
   const whatsappChanged = whatsapp !== savedWhatsapp;
   const dirty =
@@ -379,7 +386,7 @@ export function ProfileSettings() {
                   <SelectValue placeholder={t('account.localization.languagePlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {LANGUAGES.map((l) => (
+                  {languages.map((l) => (
                     <SelectItem key={l.value} value={l.value}>
                       {l.label}
                     </SelectItem>

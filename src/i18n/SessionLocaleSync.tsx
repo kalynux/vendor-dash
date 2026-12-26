@@ -5,7 +5,7 @@ import { teamMeService } from '@/services/team-me.service';
 import { useSeatLanguage } from '@/team/seat-language';
 import { useTeamContext } from '@/team/team-context';
 import { useI18n } from './I18nContext';
-import { clearManualLocale, readManualLocale, resolveLocale } from './config';
+import { clearManualLocale, displayLocale, readManualLocale, resolveLocale } from './config';
 
 /**
  * Binds the dashboard language to the vendor's Profile setting.
@@ -95,7 +95,9 @@ export function SessionLocaleSync() {
 
         if (lastApplied.current === sessionLanguage) return;
         lastApplied.current = sessionLanguage;
-        setLocale(profileLocale);
+        // An account can be in a language this app has not finished (the main
+        // site signs people up in all five): messages use it, the screen cannot.
+        setLocale(displayLocale(profileLocale));
     }, [sessionLanguage, setLocale]);
 
     return null;

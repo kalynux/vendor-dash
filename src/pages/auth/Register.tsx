@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { LegalLink } from '@/components/common/LegalLink';
 import { PhoneInput } from '@/components/phone';
 import { useOnboarding } from '@/onboarding/store/onboarding.store';
-import { useTranslation, useMessage, useApiError, Trans } from '@/i18n';
+import { displayLocale, useTranslation, useMessage, useApiError, Trans } from '@/i18n';
 import { AuthLayout, AuthLink } from './AuthLayout';
 import { PasswordField } from './PasswordField';
 import { registerSchema, type RegisterFormValues } from './schemas';
@@ -28,7 +28,7 @@ const REFERRAL_CODE_MAX_LENGTH = 40;
  * details, branding, policies — is deliberately *not* asked here.
  */
 export function Register() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const m = useMessage();
   const apiError = useApiError();
   const navigate = useNavigate();
@@ -71,6 +71,7 @@ export function Register() {
         ...(values.email ? { email: values.email } : {}),
         password: values.password,
         terms_accepted: true,
+        preferred_language: displayLocale(locale),
         ...(values.referral_code ? { referral_code: values.referral_code } : {}),
       });
       // A provider starts with onboarding already complete (they have no shop

@@ -27,6 +27,7 @@ export {
     LOCALE_STORAGE_KEY,
     LOCALE_MANUAL_KEY,
     isLocale,
+    displayLocale,
     resolveLocale,
     detectBrowserLocale,
     markLocaleManual,
